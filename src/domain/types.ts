@@ -1,3 +1,5 @@
+import type { ActualInterval } from "./game/minutes";
+
 /**
  * Core domain types. Everything in `src/domain` is pure: no I/O, no wall-clock reads
  * (time comes in as `Now`, ids and timestamps through `Env`).
@@ -16,6 +18,8 @@ export type Layer = "plan" | "actual";
 export type GoalKind = "min" | "max";
 /** What a goal's target and status are measured against: minutes logged, or outcomes done. */
 export type GoalTrackBy = "time" | "tasks";
+/** Character stat a goal feeds on the Quests view (see `domain/game/stats`). */
+export type StatId = "str" | "sta" | "int" | "wis" | "cha" | "craft";
 
 export interface Block {
   id: string;
@@ -45,6 +49,8 @@ export interface Goal {
   trackBy: GoalTrackBy;
   /** Weekdays the target is spread over for pacing. Bit d = weekday d (0 = Sunday). 1..127. */
   activeDays: number;
+  /** Stat this goal levels up; null = guessed from the name. */
+  stat: StatId | null;
   sortOrder: number;
   archivedOn: LocalDate | null;
   createdAt: number;
@@ -127,6 +133,27 @@ export interface CalendarSubscription {
   updatedAt: number;
 }
 
+/** One quest on a day: spend `minutes` on a goal. */
+export interface QuestItem {
+  goalId: string;
+  minutes: number;
+}
+
+/**
+ * The quests picked for a day, kept so they stay put while you log time. Whether a quest is
+ * cleared is never stored: it is read from that day's actual blocks.
+ */
+export interface DayQuests {
+  day: LocalDate;
+  items: QuestItem[];
+  /** Goals rerolled away today, so a reroll never brings one back. */
+  rerolled: string[];
+  /** When the evening wrap-up was finished, so it stops asking. */
+  recappedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface WeekNote {
   weekStart: LocalDate;
   text: string;
@@ -166,6 +193,14 @@ export interface Settings {
   timeFormat: TimeFormat;
   /** Desktop: look for a new release on launch and once a day while running. */
   autoCheckUpdates: boolean;
+  /** Morning "today's quests" and evening "how did today go?" notifications. */
+  notifyQuests: boolean;
+  /** When the morning quest notification fires. */
+  morningMinute: Minute;
+  /** When the evening wrap-up notification fires. */
+  eveningMinute: Minute;
+  /** Short sounds when a quest is cleared or you level up. */
+  sounds: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -209,6 +244,7 @@ export interface EntityMap {
   weekNotes: WeekNote;
   settings: SettingRow;
   calendarSubscriptions: CalendarSubscription;
+  dayQuests: DayQuests;
 }
 
 export type Table = keyof EntityMap;
@@ -242,11 +278,15 @@ export interface ExportData {
   blocks: Block[];
   weekNotes: WeekNote[];
   calendarSubscriptions: CalendarSubscription[];
+  dayQuests: DayQuests[];
 }
 
 export interface ExportFile extends ExportData {
   format: "timeblock.export";
-  /** 1: original tables. 2: adds templates, routines and blocks.routineId. 3: adds goals.trackBy and weekTargets.targetCount. 4: adds calendarSubscriptions. */
+  /**
+   * 1: original tables. 2: adds templates, routines and blocks.routineId. 3: adds goals.trackBy and weekTargets.targetCount. 4: adds calendarSubscriptions.
+   * Later additions without a bump (older files simply lack them): goals.activeDays, goals.stat, dayQuests.
+   */
   version: 4;
   exportedAt: number;
   appVersion: string;
@@ -263,6 +303,7 @@ export interface BaseData {
   templates: Template[];
   routines: Routine[];
   calendarSubscriptions: CalendarSubscription[];
+  dayQuests: DayQuests[];
 }
 
 export interface WeekData {
@@ -289,6 +330,8 @@ export interface Repository {
   loadBlocksRange(fromDay: LocalDate, toExclusive: LocalDate): Promise<Block[]>;
   /** Outcomes of every week starting in `[fromWeek, toExclusive)`, for Trends/CSV export. */
   loadChecklistRange(fromWeek: LocalDate, toExclusive: LocalDate): Promise<ChecklistItem[]>;
+  /** Every actual block with a goal, reduced to day, goal and minutes: the history XP and streaks read. */
+  loadActualIntervals(): Promise<ActualInterval[]>;
   applyChanges(changes: ChangeSet): Promise<void>;
   /** Shifts every stored week key by `shiftDays` (in [-3, 3]) and saves the new start day. */
   changeWeekStart(shiftDays: number, weekStartDay: WeekStartDay): Promise<void>;

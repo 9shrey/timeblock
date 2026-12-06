@@ -27,7 +27,7 @@ const goal = (id: string, name: string): Goal => ({
   name,
   color: "#336699",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn: null,
   createdAt: 0,
@@ -127,5 +127,56 @@ describe("dueNotifications: weekly review", () => {
     const sunday = "2026-10-25";
     const off = { ...settings, notifyWeeklyReview: false };
     expect(dueNotifications({ blocks: [], goals: {}, settings: off, now: { day: sunday, minute: EVENING_MINUTE }, weekStartDay: 1 })).toEqual([]);
+  });
+});
+
+describe("dueNotifications: quest check-ins", () => {
+  const quests = {
+    items: [
+      { name: "Gym", minutes: 45, cleared: false },
+      { name: "Read", minutes: 20, cleared: true },
+      { name: "GATE", minutes: 75, cleared: false },
+    ],
+    recapped: false,
+  };
+  const at = (minute: number, over: Partial<Parameters<typeof dueNotifications>[0]> = {}) =>
+    dueNotifications({ blocks: [], goals: {}, settings, now: { day: DAY, minute }, weekStartDay: 1, quests, ...over });
+
+  it("lists today's open quests any time from the morning check-in until the evening one", () => {
+    expect(at(settings.morningMinute - 1)).toEqual([]);
+    const events = at(settings.morningMinute + 90);
+    expect(events).toEqual([
+      { key: `quests-morning:${DAY}`, title: "Today's 2 quests", body: "Gym 45m, GATE 1h 15m", action: "openQuests", persistent: true },
+    ]);
+    expect(at(settings.eveningMinute).some((e) => e.key.startsWith("quests-morning"))).toBe(false);
+  });
+
+  it("asks how the day went in the evening, folding in unconfirmed blocks", () => {
+    const ghost = block({ startMinute: 600, endMinute: 660 });
+    const events = at(settings.eveningMinute + 30, { blocks: [ghost] });
+    expect(events).toEqual([
+      {
+        key: `quests-evening:${DAY}`,
+        title: "How did today go?",
+        body: "2 quests still open and 1 block to confirm. Wrapping up takes a few seconds.",
+        action: "openQuests",
+        persistent: true,
+      },
+    ]);
+  });
+
+  it("stays quiet once wrapped up, when there's nothing to ask about, or when turned off", () => {
+    expect(at(settings.eveningMinute, { quests: { ...quests, recapped: true } })).toEqual([]);
+    expect(at(settings.eveningMinute, { quests: { items: [], recapped: false } })).toEqual([]);
+    expect(at(settings.morningMinute, { quests: { items: [], recapped: false } })).toEqual([]);
+    expect(at(settings.eveningMinute, { settings: { ...settings, notifyQuests: false } })).toEqual([]);
+  });
+
+  it("replaces the separate unconfirmed nudge while quests are on", () => {
+    const ghost = block({ startMinute: 600, endMinute: 660 });
+    const events = at(EVENING_MINUTE, { blocks: [ghost], settings: { ...settings, eveningMinute: 21 * 60 } });
+    expect(events.map((e) => e.key)).not.toContain(`unconfirmed:${DAY}`);
+    const off = at(EVENING_MINUTE, { blocks: [ghost], settings: { ...settings, notifyQuests: false } });
+    expect(off.map((e) => e.key)).toEqual([`unconfirmed:${DAY}`]);
   });
 });

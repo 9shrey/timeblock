@@ -1,11 +1,12 @@
 import { useMemo } from "react";
-import { CalendarDays, CalendarRange, CalendarFold, ClipboardCheck, Settings, Target, TrendingUp, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarRange, CalendarFold, ClipboardCheck, Settings, Swords, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { statsFor, weekOf } from "@/state/selectors";
 import { useStore, type View } from "@/state/store";
 
 const ITEMS: { view: View; label: string; icon: LucideIcon; key: string }[] = [
+  { view: "quests", label: "Quests", icon: Swords, key: "Q" },
   { view: "day", label: "Day", icon: CalendarDays, key: "D" },
   { view: "week", label: "Week", icon: CalendarRange, key: "W" },
   { view: "month", label: "Month", icon: CalendarFold, key: "M" },

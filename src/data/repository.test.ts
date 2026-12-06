@@ -11,7 +11,7 @@ const goal = (id: string, extra: Partial<Goal> = {}): Goal => ({
   name: id,
   color: "#3b82f6",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn: null,
   createdAt: 1,
@@ -82,6 +82,30 @@ describe("migrations", () => {
     expect(taken).toEqual(["pre-migration"]);
     expect((await v1.loadBase()).weekTargets).toHaveLength(1);
     expect((await v1.loadWeek("2026-10-19")).blocks.map((b) => b.goalId)).toEqual(["g"]);
+  });
+
+  it("upgrades v7 to v8: goals keep their data with no stat, quests and new local settings stay out of sync", async () => {
+    const old = await createSqlJsDriver();
+    await old.execScript(MIGRATIONS.slice(0, 7).join("\n") + "\nPRAGMA user_version = 7;");
+    const v7 = new SqliteRepository(old);
+    await old.batch([
+      { sql: "INSERT INTO goals (id, name, color, kind, track_by, active_days, sort_order, created_at, updated_at) VALUES ('g', 'Gym', '#3b82f6', 'min', 'time', 62, 0, 1, 1)" },
+      { sql: "INSERT INTO blocks (id, day, layer, start_minute, end_minute, goal_id, created_at, updated_at) VALUES ('a', '2026-10-19', 'actual', 540, 600, 'g', 1, 1)" },
+    ]);
+    await migrate(old);
+    const goals = (await v7.loadBase()).goals;
+    expect(goals.map((g) => [g.id, g.activeDays, g.stat])).toEqual([["g", 62, null]]);
+    expect(await v7.loadActualIntervals()).toEqual([{ day: "2026-10-19", goalId: "g", start: 540, end: 600 }]);
+    await old.execScript("DELETE FROM sync_outbox;");
+    await v7.applyChanges([
+      put("dayQuests", { day: "2026-10-19", items: [{ goalId: "g", minutes: 30 }], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 }),
+      put("settings", { key: "sounds", value: "false" }),
+      put("settings", { key: "morningMinute", value: "480" }),
+      put("settings", { key: "snapMinutes", value: "10" }),
+    ]);
+    const outbox = await old.select("SELECT tbl, key FROM sync_outbox ORDER BY tbl, key");
+    expect(outbox.map((r) => `${String(r.tbl)}:${String(r.key)}`)).toEqual(["dayQuests:2026-10-19", "settings:snapMinutes"]);
+    await expect(old.batch([{ sql: "UPDATE goals SET stat = 'luck' WHERE id = 'g'" }])).rejects.toThrow(/CHECK/);
   });
 
   it("rejects malformed rows (v2 triggers)", async () => {
@@ -274,6 +298,10 @@ describe("SqliteRepository", () => {
       blocks: [block("p1", { goalId: "g1", routineId: "r1" }), block("a1", { layer: "actual", planBlockId: "p1" })],
       weekNotes: [{ weekStart: "2026-10-19", text: "reflection", updatedAt: 3 }],
       calendarSubscriptions: [{ id: "s1", name: "Work", url: "https://example.com/basic.ics", createdAt: 1, updatedAt: 2 }],
+      dayQuests: [
+        { day: "2026-10-19", items: [{ goalId: "g1", minutes: 45 }], rerolled: ["g2"], recappedAt: 5, createdAt: 1, updatedAt: 2 },
+        { day: "2026-10-20", items: [], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 },
+      ],
     };
     await repo.applyChanges([put("blocks", block("stale"))]);
     await repo.replaceAll(data);
@@ -289,6 +317,9 @@ describe("SqliteRepository", () => {
     expect(out.weekNotes).toEqual(data.weekNotes);
     expect(out.calendarSubscriptions).toEqual(data.calendarSubscriptions);
     expect((await repo.loadBase()).calendarSubscriptions).toEqual(data.calendarSubscriptions);
+    expect(out.dayQuests).toEqual(data.dayQuests);
+    expect((await repo.loadBase()).dayQuests).toEqual(data.dayQuests);
+    expect(await repo.loadActualIntervals()).toEqual([]);
   });
 
   it("rejects boolean params like the Rust driver", async () => {

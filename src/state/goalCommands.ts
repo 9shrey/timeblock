@@ -11,7 +11,7 @@ import {
 } from "@/domain/goals/targets";
 import { put } from "@/domain/changes";
 import { systemEnv } from "@/domain/env";
-import type { ChecklistItem, Goal, GoalKind, LocalDate } from "@/domain/types";
+import type { ChecklistItem, Goal, GoalKind, LocalDate, StatId } from "@/domain/types";
 import { allBlocks, checklistList, goalList, targetList } from "./selectors";
 import { commit, getRepo, useStore } from "./store";
 
@@ -21,7 +21,7 @@ const data = () => useStore.getState().data;
 export const MAX_TARGET_MINUTES = 10080;
 
 export function createGoal(
-  input: { name: string; color: string; kind: GoalKind; activeDays: number; targetMinutes: number | null },
+  input: { name: string; color: string; kind: GoalKind; activeDays: number; stat?: StatId | null; targetMinutes: number | null },
   weekStart: LocalDate,
 ): Goal | null {
   const name = input.name.trim();
@@ -36,7 +36,7 @@ export function createGoal(
 
 export function editGoal(
   goal: Goal,
-  patch: Partial<Pick<Goal, "name" | "color" | "kind" | "activeDays" | "archivedOn" | "sortOrder">>,
+  patch: Partial<Pick<Goal, "name" | "color" | "kind" | "activeDays" | "stat" | "archivedOn" | "sortOrder">>,
   coalesceKey?: string,
 ): void {
   if (patch.name !== undefined && (patch.name.trim().length < 1 || patch.name.trim().length > 80)) return;

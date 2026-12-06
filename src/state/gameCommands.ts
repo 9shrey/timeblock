@@ -1,0 +1,65 @@
+/** Quest actions: picking today's quests, rerolling, logging, timers and the evening wrap-up. */
+import { systemEnv } from "@/domain/env";
+import { pickQuests, recapChanges, rerollChanges } from "@/domain/game/quests";
+import { weekStartOf } from "@/domain/time/localDate";
+import { logGoalTime, runningGoalId, startTimer, stopTimer } from "./commands";
+import { candidatesFor } from "./game";
+import { commit, ensureWeek, useStore } from "./store";
+
+const env = systemEnv;
+const state = () => useStore.getState();
+
+/**
+ * Picks today's quests once, after the current week is loaded. A day where no goal needs
+ * anything still gets an (empty) row: it counts as a rest day, not a missed one. An empty
+ * day is filled in later if a goal starts needing time (say, you just added a target).
+ */
+export async function ensureTodayQuests(): Promise<void> {
+  const { ready, now, settings } = state();
+  const existing = state().data.dayQuests[now.day];
+  if (!ready || (existing && existing.items.length > 0)) return;
+  await ensureWeek(weekStartOf(now.day, settings.weekStartDay));
+  const s = state();
+  if (s.now.day !== now.day || Object.keys(s.data.goals).length === 0) return;
+  const current = s.data.dayQuests[s.now.day];
+  if (current && current.items.length > 0) return;
+  const candidates = candidatesFor(s.data, s.settings, s.now);
+  if (current && candidates.length === 0) return;
+  const picked = pickQuests(s.now.day, candidates, env);
+  const row = current ? { ...current, items: picked.items, updatedAt: picked.updatedAt } : picked;
+  commit([{ op: "put", table: "dayQuests", row }], { noHistory: true });
+}
+
+/** Swaps quest `index` for the next goal that needs time. Returns false if there is none. */
+export function rerollQuest(index: number): boolean {
+  const s = state();
+  const row = s.data.dayQuests[s.now.day];
+  if (!row) return false;
+  const changes = rerollChanges(row, index, candidatesFor(s.data, s.settings, s.now), env);
+  if (changes.length === 0) return false;
+  commit(changes, { label: "Reroll quest" });
+  return true;
+}
+
+/** Logs time on a goal, ending now. */
+export function logQuest(goalId: string, minutes: number): boolean {
+  return logGoalTime(goalId, minutes) !== null;
+}
+
+/** Starts (or, if it is already running for this goal, stops) a timer on a goal. */
+export function toggleQuestTimer(goalId: string): void {
+  if (runningGoalId() === goalId) {
+    stopTimer();
+    return;
+  }
+  stopTimer();
+  const goal = state().data.goals[goalId];
+  if (goal) startTimer({ title: goal.name, goalId });
+}
+
+/** Marks today's wrap-up as done so the Quests view and the evening nudge stop asking. */
+export function finishRecap(): void {
+  const s = state();
+  const row = s.data.dayQuests[s.now.day];
+  if (row) commit(recapChanges(row, env), { label: "Wrap up today" });
+}

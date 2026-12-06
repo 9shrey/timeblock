@@ -23,7 +23,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.40.2", features = ["bundled", "limits", "backup"] }
+rusqlite = { version = "0.41.1", features = ["bundled", "limits", "backup"] }
 tauri-plugin-dialog = "2.8.3"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2.5.0"
@@ -44,6 +44,7 @@ tempfile = "3.27.0"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-process = "2"
+tauri-plugin-autostart = "2"
 # No "zip" feature: it only unpacks Tauri v1-style .zip/.tar.gz update bundles, and this app
 # publishes v2 artifacts (`createUpdaterArtifacts: true`). It also pulled in a vulnerable zip 4.x.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }

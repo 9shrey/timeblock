@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextUpcomingBlock } from "./tray";
+import { nextUpcomingBlock, trayRunningLabel } from "./tray";
 import type { Block, Goal, Now } from "./types";
 
 const DAY = "2026-10-19";
@@ -27,7 +27,7 @@ const goal = (id: string, name: string): Goal => ({
   name,
   color: "#336699",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn: null,
   createdAt: 0,
@@ -54,5 +54,14 @@ describe("nextUpcomingBlock", () => {
   it("shows \"now\" for a block already running, and falls back to the goal's name", () => {
     const blocks = [block({ title: "", goalId: "g1" })];
     expect(nextUpcomingBlock(blocks, { g1: goal("g1", "Thesis") }, now)).toBe("Thesis · now");
+  });
+});
+
+describe("trayRunningLabel", () => {
+  it("shows the running block's title (or goal) and the time so far", () => {
+    const goals = { g: goal("g", "Gym") };
+    const running = block({ layer: "actual", title: "", goalId: "g", startMinute: 520, endMinute: 540 });
+    expect(trayRunningLabel(running, goals, { day: DAY, minute: 532 })).toBe("Gym, 12m");
+    expect(trayRunningLabel({ ...running, title: "Legs" }, goals, { day: DAY, minute: 600 })).toBe("Legs, 20m");
   });
 });

@@ -10,6 +10,8 @@ import { TrendsView } from "@/features/trends/TrendsView";
 import { QuickAddDialog } from "@/features/timeline/QuickAddDialog";
 import { TemplateDialog } from "@/features/timeline/TemplateDialog";
 import { MonthView } from "@/features/month/MonthView";
+import { GameEvents } from "@/features/quests/celebration";
+import { QuestsView } from "@/features/quests/QuestsView";
 import { WeekView } from "@/features/week/WeekView";
 import { materializeRoutines } from "@/state/routineCommands";
 import { ensureWeeksAround, useStore } from "@/state/store";
@@ -72,6 +74,7 @@ export function Shell() {
         {IS_DEMO && <DemoBanner />}
         <TopBar />
         <main className="min-h-0 flex-1">
+          {view === "quests" && <QuestsView />}
           {view === "day" && <DayView />}
           {view === "week" && <WeekView />}
           {view === "month" && <MonthView />}
@@ -87,6 +90,7 @@ export function Shell() {
       <SelectionBar />
       <CommandPalette />
       <ShortcutsSheet />
+      <GameEvents />
     </div>
   );
 }

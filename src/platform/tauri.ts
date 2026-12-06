@@ -59,7 +59,10 @@ export const tauriPlatform: Platform = {
     });
     return () => listener.unregister();
   },
-  setTrayNextBlock: (label) => invoke("set_tray_next_block", { label }),
+  setTrayMenu: (menu) => invoke("set_tray_menu", { nextBlock: menu.nextBlock, goals: menu.goals, running: menu.running }),
+  showWindow: () => invoke("show_window"),
+  getAutostart: () => invoke<boolean>("plugin:autostart|is_enabled"),
+  setAutostart: (enabled) => invoke(enabled ? "plugin:autostart|enable" : "plugin:autostart|disable"),
   setCloseToTray: (enabled) => invoke("set_close_to_tray", { enabled }),
   onTrayAction: (cb) => listen<TrayAction>("tray-action", (event) => cb(event.payload)),
   async checkForUpdate() {

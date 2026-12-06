@@ -47,11 +47,12 @@ const goalFieldsLegacy = {
 /** v1/v2 shape (no `trackBy`): imported goals default to `trackBy: "time", activeDays: 127`. */
 export const goalSchemaLegacy = z.object(goalFieldsLegacy);
 
-/** `activeDays` arrived after v4 without a version bump: older files and apps simply lack it. */
+/** `activeDays` and `stat` arrived after v4 without a version bump: older files and apps simply lack them. */
 export const goalSchema = z.object({
   ...goalFieldsLegacy,
   trackBy: z.enum(["time", "tasks"]),
   activeDays: z.number().int().min(1).max(127).default(127),
+  stat: z.enum(["str", "sta", "int", "wis", "cha", "craft"]).nullable().default(null),
 });
 
 const weekTargetFieldsLegacy = {
@@ -158,6 +159,16 @@ export const calendarSubscriptionSchema = z.object({
   updatedAt: timestamp,
 });
 
+/** Arrived after v4 without a version bump: older files simply lack the table. */
+export const dayQuestsSchema = z.object({
+  day: localDate,
+  items: z.array(z.object({ goalId: id, minutes: z.number().int().min(1).max(1440) })).max(20),
+  rerolled: z.array(z.string()).max(50),
+  recappedAt: timestamp.nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
 const exportFileSchemaV1 = z.object({
   format: z.literal(EXPORT_FORMAT),
   version: z.literal(1),
@@ -204,6 +215,7 @@ const exportFileSchemaV3 = z.object({
 const exportFileSchemaV4 = exportFileSchemaV3.extend({
   version: z.literal(EXPORT_VERSION),
   calendarSubscriptions: z.array(calendarSubscriptionSchema),
+  dayQuests: z.array(dayQuestsSchema).default([]),
 });
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -241,6 +253,7 @@ function duplicateKeys(data: ExportData): string[] {
   check("blocks", data.blocks);
   check("weekNotes", data.weekNotes);
   check("calendarSubscriptions", data.calendarSubscriptions);
+  check("dayQuests", data.dayQuests);
   return errors;
 }
 
@@ -392,6 +405,16 @@ function repair(input: ExportData): { data: ExportData; warnings: string[] } {
       `${plural(noteCollisions, "week note")} collided with another for the same week after aligning to the week start; the most recently updated was kept.`,
     );
 
+  // Quests: drop quests whose goal is missing (the day itself stays, for streaks).
+  let danglingQuests = 0;
+  const dayQuests = input.dayQuests.map((q) => {
+    const items = q.items.filter((i) => goalIds.has(i.goalId));
+    danglingQuests += q.items.length - items.length;
+    return items.length === q.items.length ? q : { ...q, items };
+  });
+  if (danglingQuests)
+    warnings.push(`${plural(danglingQuests, "quest")} referenced a missing goal and ${danglingQuests === 1 ? "was" : "were"} dropped.`);
+
   const moved = movedTargets + movedItems + movedNotes;
   if (moved)
     warnings.push(`${plural(moved, "week entry", "week entries")} did not start on the configured week start day and ${moved === 1 ? "was" : "were"} realigned.`);
@@ -407,6 +430,7 @@ function repair(input: ExportData): { data: ExportData; warnings: string[] } {
       blocks,
       weekNotes,
       calendarSubscriptions: input.calendarSubscriptions,
+      dayQuests,
     },
     warnings,
   };
@@ -441,7 +465,7 @@ export function parseImportFile(text: string): ImportResult {
     goals: readonly z.infer<typeof goalSchemaLegacy>[],
     weekTargets: readonly z.infer<typeof weekTargetSchemaLegacy>[],
   ): { goals: ExportData["goals"]; weekTargets: ExportData["weekTargets"] } => ({
-    goals: goals.map((g) => ({ ...g, trackBy: "time" as const, activeDays: 127 })),
+    goals: goals.map((g) => ({ ...g, trackBy: "time" as const, activeDays: 127, stat: null })),
     weekTargets: weekTargets.map((t) => ({ ...t, targetCount: null })),
   });
 
@@ -463,6 +487,7 @@ export function parseImportFile(text: string): ImportResult {
       blocks: blocks.map((b) => ({ ...b, routineId: null })),
       weekNotes,
       calendarSubscriptions: [],
+      dayQuests: [],
     };
   } else if (version === 2) {
     const parsed = exportFileSchemaV2.safeParse(raw);
@@ -472,7 +497,7 @@ export function parseImportFile(text: string): ImportResult {
         errors: capErrors(parsed.error.issues.map((i) => `${formatPath(i.path)}: ${i.message}`)),
       };
     const { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes } = parsed.data;
-    valid = { settings, ...withTaskDefaults(goals, weekTargets), checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions: [] };
+    valid = { settings, ...withTaskDefaults(goals, weekTargets), checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions: [], dayQuests: [] };
   } else if (version === 3) {
     const parsed = exportFileSchemaV3.safeParse(raw);
     if (!parsed.success)
@@ -481,7 +506,7 @@ export function parseImportFile(text: string): ImportResult {
         errors: capErrors(parsed.error.issues.map((i) => `${formatPath(i.path)}: ${i.message}`)),
       };
     const { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes } = parsed.data;
-    valid = { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions: [] };
+    valid = { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions: [], dayQuests: [] };
   } else {
     const parsed = exportFileSchemaV4.safeParse(raw);
     if (!parsed.success)
@@ -489,8 +514,8 @@ export function parseImportFile(text: string): ImportResult {
         ok: false,
         errors: capErrors(parsed.error.issues.map((i) => `${formatPath(i.path)}: ${i.message}`)),
       };
-    const { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions } = parsed.data;
-    valid = { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions };
+    const { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions, dayQuests } = parsed.data;
+    valid = { settings, goals, weekTargets, checklistItems, templates, routines, blocks, weekNotes, calendarSubscriptions, dayQuests };
   }
   const dupes = duplicateKeys(valid);
   if (dupes.length) return { ok: false, errors: capErrors(dupes) };
@@ -511,6 +536,7 @@ export function parseImportFile(text: string): ImportResult {
       blocks: data.blocks.length,
       weekNotes: data.weekNotes.length,
       calendarSubscriptions: data.calendarSubscriptions.length,
+      dayQuests: data.dayQuests.length,
     },
   };
 }

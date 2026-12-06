@@ -49,25 +49,33 @@ export function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
-      <IconButton label={`Previous ${unit}`} shortcut="[" onClick={() => stepCursor(-1)}>
-        <ChevronLeft />
-      </IconButton>
-      <Button variant={cursor === today ? "secondary" : "outline"} size="sm" onClick={goToday}>
-        Today
-      </Button>
-      <IconButton label={`Next ${unit}`} shortcut="]" onClick={() => stepCursor(1)}>
-        <ChevronRight />
-      </IconButton>
-      <h1 className="ml-2 text-sm font-semibold">
-        {view === "day"
-          ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}`
-          : view === "month"
-            ? formatMonthLong(cursor)
-            : view === "week"
-              ? formatDateRange(weekStart, addDays(weekStart, 6))
-              : formatDateLong(cursor)}
-        {view !== "month" && <span className="ml-2 font-normal text-muted-foreground">W{week}</span>}
-      </h1>
+      {view === "quests" ? (
+        <h1 className="ml-2 text-sm font-semibold">
+          {weekdayLong(today)}, {formatDateLong(today)}
+        </h1>
+      ) : (
+        <>
+          <IconButton label={`Previous ${unit}`} shortcut="[" onClick={() => stepCursor(-1)}>
+            <ChevronLeft />
+          </IconButton>
+          <Button variant={cursor === today ? "secondary" : "outline"} size="sm" onClick={goToday}>
+            Today
+          </Button>
+          <IconButton label={`Next ${unit}`} shortcut="]" onClick={() => stepCursor(1)}>
+            <ChevronRight />
+          </IconButton>
+          <h1 className="ml-2 text-sm font-semibold">
+            {view === "day"
+              ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}`
+              : view === "month"
+                ? formatMonthLong(cursor)
+                : view === "week"
+                  ? formatDateRange(weekStart, addDays(weekStart, 6))
+                  : formatDateLong(cursor)}
+            {view !== "month" && <span className="ml-2 font-normal text-muted-foreground">W{week}</span>}
+          </h1>
+        </>
+      )}
       {view === "week" && (
         <Tooltip>
           <TooltipTrigger asChild>

@@ -9,7 +9,7 @@ const goal = (id: string, extra: Partial<Goal> = {}): Goal => ({
   name: id,
   color: "#3b82f6",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn: null,
   createdAt: 1,

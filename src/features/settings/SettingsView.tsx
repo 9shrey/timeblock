@@ -55,10 +55,22 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
+function Choice<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  className = "w-40",
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (v: T) => void;
+  className?: string;
+}) {
   return (
     <Select value={String(value)} onValueChange={(v) => onChange(options.find((o) => String(o.value) === v)!.value)}>
-      <SelectTrigger className="w-40" aria-label={label}>
+      <SelectTrigger className={className} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -80,6 +92,12 @@ const WEEK_STARTS: { value: WeekStartDay; label: string }[] = [
 const SNAPS: { value: SnapMinutes; label: string }[] = [5, 10, 15, 30].map((v) => ({ value: v as SnapMinutes, label: `${v} minutes` }));
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240].map((v) => ({ value: v, label: v < 60 ? `${v} minutes` : `${v / 60} h` }));
 const dayStarts = (tf: TimeFormat) => Array.from({ length: 24 }, (_, h) => ({ value: h * 60, label: formatMinute(h * 60, tf) }));
+/** Every half hour from `fromHour` to `toHour`, plus the current value if it is off that grid. */
+const halfHours = (fromHour: number, toHour: number, tf: TimeFormat, current: number) => {
+  const values = new Set<number>([current]);
+  for (let m = fromHour * 60; m <= toHour * 60; m += 30) values.add(m);
+  return [...values].sort((a, b) => a - b).map((value) => ({ value, label: formatMinute(value, tf) }));
+};
 const TIME_FORMATS: { value: TimeFormat; label: string }[] = [
   { value: "24h", label: "24-hour (13:00)" },
   { value: "12h", label: "12-hour (1:00 PM)" },
@@ -99,6 +117,7 @@ const COUNT_LABELS: Record<string, string> = {
   blocks: "blocks",
   weekNotes: "reflections",
   calendarSubscriptions: "calendar subscriptions",
+  dayQuests: "days of quests",
   settings: "settings",
 };
 
@@ -218,6 +237,7 @@ function NotifyRow({ label, hint, checked, onChange }: { label: string; hint: st
 
 function NotificationsSection() {
   const settings = useStore((s) => s.settings);
+  const tf = settings.timeFormat;
   return (
     <section>
       <h2 className="mb-1 text-lg font-semibold">Notifications</h2>
@@ -225,6 +245,32 @@ function NotificationsSection() {
         Scheduled while Timeblock is running, from the same clock as the rest of the app — no background process.
       </p>
       <div className="rounded-lg border px-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3">
+          <div className="flex items-center gap-2">
+            <Checkbox id="notify-quests" checked={settings.notifyQuests} onCheckedChange={(c) => setSetting("notifyQuests", c === true)} />
+            <Label htmlFor="notify-quests" className="text-sm">
+              Quest check-ins
+            </Label>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            Today's quests at
+            <Choice
+              label="Morning check-in time"
+              className="h-7 w-28"
+              value={settings.morningMinute}
+              options={halfHours(5, 13, tf, settings.morningMinute)}
+              onChange={(v) => setSetting("morningMinute", v)}
+            />
+            wrap-up at
+            <Choice
+              label="Evening check-in time"
+              className="h-7 w-28"
+              value={settings.eveningMinute}
+              options={halfHours(16, 23.5, tf, settings.eveningMinute)}
+              onChange={(v) => setSetting("eveningMinute", v)}
+            />
+          </div>
+        </div>
         <NotifyRow
           label="Upcoming block"
           hint="5 minutes before a plan block starts."
@@ -233,7 +279,7 @@ function NotificationsSection() {
         />
         <NotifyRow
           label="Unconfirmed blocks"
-          hint="An evening nudge if today has anything unconfirmed."
+          hint={settings.notifyQuests ? "Folded into the evening quest check-in while that's on." : "An evening nudge if today has anything unconfirmed."}
           checked={settings.notifyUnconfirmed}
           onChange={(v) => setSetting("notifyUnconfirmed", v)}
         />
@@ -248,12 +294,41 @@ function NotificationsSection() {
   );
 }
 
+/** "Open at login" is OS state (a login item), not a stored setting, so it's read from the platform. */
+function AutostartRow() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    getPlatform()
+      .then((p) => p.getAutostart())
+      .then(setOn, () => setOn(null));
+  }, []);
+  if (on === null) return null;
+  const change = async (v: boolean) => {
+    try {
+      await (await getPlatform()).setAutostart(v);
+      setOn(v);
+      if (v) setSetting("closeToTray", true);
+    } catch (e) {
+      toast.error(v ? "Couldn't turn on Open at login" : "Couldn't turn off Open at login", { description: String(e) });
+    }
+  };
+  return (
+    <NotifyRow
+      label="Open at login"
+      hint="Starts in the tray when you log in, so quest check-ins reach you. Also turns on Close to tray."
+      checked={on}
+      onChange={(v) => void change(v)}
+    />
+  );
+}
+
 function DesktopSection() {
   const settings = useStore((s) => s.settings);
   return (
     <section>
       <h2 className="mb-1 text-lg font-semibold">Desktop</h2>
       <div className="rounded-lg border px-4">
+        <AutostartRow />
         <NotifyRow
           label="Close to tray"
           hint="Closing the window hides it instead of quitting. Quit from the tray icon."
@@ -552,6 +627,9 @@ export function SettingsView() {
             </Row>
             <Row label="Theme" hint="System follows your desktop's light/dark setting.">
               <Choice label="Theme" value={settings.theme} options={THEMES} onChange={(v) => setSetting("theme", v)} />
+            </Row>
+            <Row label="Sounds" hint="A short chime when you clear a quest or level up.">
+              <Checkbox aria-label="Sounds" checked={settings.sounds} onCheckedChange={(c) => setSetting("sounds", c === true)} />
             </Row>
           </div>
         </section>

@@ -11,10 +11,11 @@ import { CLOCK_TICK_MS, makeClock, parseNowOverride } from "./domain/time/clock"
 import type { Now } from "./domain/types";
 import { getPlatform } from "./platform";
 import { extendRunningTimer } from "./state/commands";
+import { ensureTodayQuests } from "./state/gameCommands";
 import { startCalendarSync } from "./state/ics";
 import { scheduleNotifications, wireNotificationClicks } from "./state/notifications";
 import { flushWrites, initStore, pendingWrites, useStore } from "./state/store";
-import { scheduleTray, wireTrayActions } from "./state/tray";
+import { scheduleTray, watchTray, wireTrayActions } from "./state/tray";
 import { startUpdateChecks } from "./state/updates";
 import { useUi } from "./state/ui";
 import { initSync } from "./sync/engine";
@@ -105,6 +106,7 @@ async function boot() {
     clock(),
   );
   await initSync(new SyncLocal(driver));
+  void ensureTodayQuests();
   await platform.guardClose({ flush: flushWrites, pending: pendingWrites });
   useStore.setState({ systemTheme: await platform.systemTheme() });
   void platform.onSystemThemeChange((systemTheme) => useStore.setState({ systemTheme }));
@@ -113,6 +115,7 @@ async function boot() {
   void wireTrayActions(platform);
   scheduleNotifications(platform, clock());
   scheduleTray(platform, clock());
+  watchTray(platform);
   startCalendarSync(platform);
   // Dev and e2e builds would only ever find the latest release "newer" than a local build.
   if (!TEST_SWITCHES) startUpdateChecks(platform);
@@ -126,6 +129,7 @@ async function boot() {
     if (next.day !== cur.day || next.minute !== cur.minute) {
       useStore.setState({ now: next });
       extendRunningTimer(next);
+      if (next.day !== cur.day) void ensureTodayQuests();
       scheduleNotifications(platform, next);
     }
     scheduleTray(platform, next);

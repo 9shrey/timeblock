@@ -345,6 +345,29 @@ export function startTimer(from?: { title: string; goalId: string | null }): str
   return block.id;
 }
 
+/**
+ * Logs `minutes` on a goal as an actual block ending now (or starting at midnight, very early
+ * in the day). Used by quests and the quick log, where you say what you did, not when.
+ */
+export function logGoalTime(goalId: string, minutes: number): string | null {
+  const { now, data } = state();
+  const goal = data.goals[goalId];
+  if (!goal) return null;
+  const length = Math.max(1, Math.min(1440, Math.round(minutes)));
+  const start = Math.max(0, now.minute - length);
+  const { block, changes } = createBlock(
+    { day: now.day, layer: "actual", startMinute: start, endMinute: Math.min(1440, start + length), title: goal.name, goalId },
+    env,
+  );
+  return commitChecked(changes, `Log ${goal.name}`) ? block.id : null;
+}
+
+/** The goal of the running timer's block, if a timer is running. */
+export function runningGoalId(): string | null {
+  const id = useUi.getState().runningBlockId;
+  return id ? (blockById(id)?.goalId ?? null) : null;
+}
+
 /** Stops extending the running timer; the block keeps its current end time. */
 export function stopTimer(): void {
   useUi.setState({ runningBlockId: null });

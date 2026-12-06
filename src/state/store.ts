@@ -4,13 +4,14 @@
  */
 import { create } from "zustand";
 import { applyChanges, emptyState, invertChanges, stateFrom } from "@/domain/changes";
+import type { ActualInterval } from "@/domain/game/minutes";
 import { parseSettings } from "@/domain/settings";
 import { addDays, weekShiftDays, weekStartOf } from "@/domain/time/localDate";
 import type { ChangeSet, DataState, LocalDate, Now, Repository, Settings, WeekData, WeekStartDay } from "@/domain/types";
 import { createWriteQueue, type WriteQueue } from "@/data/writeQueue";
 import { emptyHistory, popRedo, popUndo, record, type History } from "./history";
 
-export type View = "day" | "week" | "month" | "goals" | "review" | "trends" | "settings";
+export type View = "quests" | "day" | "week" | "month" | "goals" | "review" | "trends" | "settings";
 export type ResolvedTheme = "light" | "dark";
 
 export type Selection = { kind: "block"; id: string } | { kind: "ghost"; planBlockId: string } | null;
@@ -29,6 +30,11 @@ export interface AppState {
   settings: Settings;
   /** Week starts whose blocks/checklist/notes are in `data`. */
   loadedWeeks: LocalDate[];
+  /**
+   * Every actual block with a goal as of the last full load, for XP and streaks across all
+   * of history. Days in `loadedWeeks` are read from `data` instead, so edits show at once.
+   */
+  actualArchive: ActualInterval[];
   history: History;
   now: Now;
   view: View;
@@ -59,9 +65,10 @@ export const useStore = create<AppState>(() => ({
   data: emptyState(),
   settings: parseSettings([]),
   loadedWeeks: [],
+  actualArchive: [],
   history: emptyHistory(),
   now: initialNow,
-  view: "day",
+  view: "quests",
   cursor: initialNow.day,
   selection: null,
   budgetOpen: false,
@@ -95,6 +102,7 @@ async function loadAll(repo: Repository, weeks: readonly LocalDate[]): Promise<D
     templates: base.templates,
     routines: base.routines,
     calendarSubscriptions: base.calendarSubscriptions,
+    dayQuests: base.dayQuests,
   });
   for (const w of weeks) data = mergeWeek(data, await repo.loadWeek(w));
   return data;
@@ -105,7 +113,8 @@ export async function reloadFromDb(): Promise<void> {
   const { repo, queue } = requireDeps();
   await queue.flush();
   const data = await loadAll(repo, get().loadedWeeks);
-  set({ data, settings: parseSettings(Object.values(data.settings)), history: emptyHistory(), selection: null });
+  const actualArchive = await repo.loadActualIntervals();
+  set({ data, actualArchive, settings: parseSettings(Object.values(data.settings)), history: emptyHistory(), selection: null });
 }
 
 /**
@@ -116,8 +125,9 @@ export async function reloadAll(): Promise<void> {
   const { repo, queue } = requireDeps();
   await queue.flush();
   const data = await loadAll(repo, []);
+  const actualArchive = await repo.loadActualIntervals();
   const settings = parseSettings(Object.values(data.settings));
-  set({ data, settings, loadedWeeks: [], history: emptyHistory(), selection: null });
+  set({ data, actualArchive, settings, loadedWeeks: [], history: emptyHistory(), selection: null });
   await ensureWeeksAround(weekStartOf(get().cursor, settings.weekStartDay));
 }
 
@@ -141,8 +151,9 @@ export async function initStore(d: StoreDeps, now: Now): Promise<void> {
   );
   deps = { ...d, queue };
   const data = await loadAll(d.repo, []);
+  const actualArchive = await d.repo.loadActualIntervals();
   const settings = parseSettings(Object.values(data.settings));
-  set({ data, settings, now, cursor: now.day, history: emptyHistory(), loadedWeeks: [], selection: null });
+  set({ data, actualArchive, settings, now, cursor: now.day, history: emptyHistory(), loadedWeeks: [], selection: null });
   await ensureWeeksAround(weekStartOf(now.day, settings.weekStartDay));
   set({ ready: true });
 }

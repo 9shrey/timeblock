@@ -12,7 +12,7 @@ const goal = (id: string, over: Partial<Goal> = {}): Goal => ({
   name: `Goal ${id}`,
   color: "#3366cc",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn: null,
   createdAt: 1,
@@ -102,6 +102,7 @@ const empty = (): ExportData => ({
   blocks: [],
   weekNotes: [],
   calendarSubscriptions: [],
+  dayQuests: [],
 });
 
 /** A realistic data set with Monday weeks. */
@@ -122,6 +123,7 @@ const sample = (): ExportData => ({
     { id: "s2", name: "Team", url: "https://outlook.office365.com/owa/calendar/x/reachcalendar.ics", createdAt: 1, updatedAt: 1 },
     { id: "s1", name: "Work", url: "https://calendar.google.com/calendar/ical/x/private-abc/basic.ics", createdAt: 1, updatedAt: 1 },
   ],
+  dayQuests: [{ day: "2026-10-19", items: [{ goalId: "g1", minutes: 30 }], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 }],
 });
 
 const fileText = (data: ExportData) => serializeExport(toExportFile(data, meta));
@@ -177,6 +179,7 @@ describe("toExportFile / serializeExport", () => {
       "blocks",
       "weekNotes",
       "calendarSubscriptions",
+      "dayQuests",
     ]);
   });
 
@@ -229,6 +232,7 @@ describe("parseImportFile", () => {
       blocks: 3,
       weekNotes: 2,
       calendarSubscriptions: 2,
+      dayQuests: 1,
     });
     // And re-exporting the parsed data gives the same bytes.
     expect(fileText(r.data)).toBe(fileText(sample()));
@@ -239,6 +243,26 @@ describe("parseImportFile", () => {
     for (const g of file.goals) delete g.activeDays;
     const r = expectOk(parseImportFile(JSON.stringify(file)));
     expect(r.data.goals.map((g) => g.activeDays)).toEqual([127, 127]);
+  });
+
+  it("defaults goal stats and quests for files from before quests existed", () => {
+    const file = JSON.parse(fileText({ ...sample(), goals: sample().goals.map((g) => ({ ...g, stat: "str" as const })) })) as {
+      goals: Record<string, unknown>[];
+      dayQuests?: unknown;
+    };
+    expect(expectOk(parseImportFile(JSON.stringify(file))).data.goals.map((g) => g.stat)).toEqual(["str", "str"]);
+    for (const g of file.goals) delete g.stat;
+    delete file.dayQuests;
+    const r = expectOk(parseImportFile(JSON.stringify(file)));
+    expect(r.data.goals.map((g) => g.stat)).toEqual([null, null]);
+    expect(r.data.dayQuests).toEqual([]);
+  });
+
+  it("drops quests whose goal is missing, keeping the day", () => {
+    const data = { ...sample(), dayQuests: [{ day: "2026-10-19", items: [{ goalId: "nope", minutes: 30 }, { goalId: "g1", minutes: 15 }], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 }] };
+    const r = expectOk(parseImportFile(fileText(data)));
+    expect(r.data.dayQuests[0]!.items).toEqual([{ goalId: "g1", minutes: 15 }]);
+    expect(r.warnings).toEqual(["1 quest referenced a missing goal and was dropped."]);
   });
 
   it("round-trips an empty export", () => {

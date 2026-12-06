@@ -7,7 +7,7 @@ const goal = (id: string, archivedOn: string | null = null): Goal => ({
   name: id,
   color: "#2563eb",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder: 0,
   archivedOn,
   createdAt: 0,

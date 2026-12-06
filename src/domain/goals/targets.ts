@@ -3,7 +3,7 @@
  * week W is the latest row with weekStart <= W.
  */
 import { del, keyOf, put } from "../changes";
-import type { Block, ChangeSet, ChecklistItem, Env, Goal, GoalKind, LocalDate, WeekTarget } from "../types";
+import type { Block, ChangeSet, ChecklistItem, Env, Goal, GoalKind, LocalDate, StatId, WeekTarget } from "../types";
 
 /**
  * Latest target row for `goalId` at or before `weekStart`; `minutes`/`count` null = tracked
@@ -37,7 +37,7 @@ export function clearTargetChanges(rows: readonly WeekTarget[], goalId: string, 
 
 /** New goal at the end of the list, plus a target row for the viewed week. */
 export function createGoal(
-  input: { name: string; color: string; kind: GoalKind; activeDays: number; targetMinutes: number | null },
+  input: { name: string; color: string; kind: GoalKind; activeDays: number; stat?: StatId | null; targetMinutes: number | null },
   weekStart: LocalDate,
   existingGoals: readonly Goal[],
   env: Env,
@@ -51,6 +51,7 @@ export function createGoal(
     kind: input.kind,
     trackBy: "time",
     activeDays: input.activeDays,
+    stat: input.stat ?? null,
     sortOrder,
     archivedOn: null,
     createdAt: now,
@@ -74,7 +75,7 @@ export function createGoal(
 /** Patches a goal (name is trimmed). */
 export function updateGoal(
   goal: Goal,
-  patch: Partial<Pick<Goal, "name" | "color" | "kind" | "activeDays" | "sortOrder" | "archivedOn">>,
+  patch: Partial<Pick<Goal, "name" | "color" | "kind" | "activeDays" | "stat" | "sortOrder" | "archivedOn">>,
   env: Env,
 ): ChangeSet {
   const next: Goal = { ...goal, ...patch, updatedAt: env.nowMs() };

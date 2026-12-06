@@ -33,6 +33,7 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 
 | | |
 |---|---|
+| ⚔️ **Quests** | The home view. Up to three small daily quests for the goals your plan doesn't cover, cleared in one click or with a timer. Logged time earns XP, levels a stat per goal (Gym → Strength, Read → Wisdom) and keeps a streak with freezes. A morning and evening check-in reach you from the tray. |
 | 🗓️ **Plan \| Actual day view** | Drag to create, move and resize blocks. `Shift` snaps to 5 minutes, `Ctrl` copies. Overlapping blocks sit side by side. |
 | 👻 **Ghosts** | Every plan block shows up dashed in the Actual lane until you confirm it (`a`) or skip it (`s`). Drag a ghost to log it at a different time. *Confirm rest of day* (`Shift+A`) logs every past ghost around whatever you already logged. Unconfirmed time never counts as actual, so your numbers stay honest. |
 | 📅 **Week view** | Plan \| Actual split for past days; drag blocks across days. |
@@ -67,7 +68,7 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 
 | Keys | Action |
 |---|---|
-| `d` `w` `g` `r` `i` | Day, Week, Goals, Review, Trends |
+| `q` `d` `w` `g` `r` `i` | Quests, Day, Week, Goals, Review, Trends |
 | `t`, `[`, `]` | Today, previous, next |
 | `Ctrl+K` | Command palette |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |

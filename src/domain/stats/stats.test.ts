@@ -33,7 +33,7 @@ const actual = (day: string, s: number, e: number, p: Partial<Block> = {}) =>
   block({ day, startMinute: s, endMinute: e, layer: "actual", ...p });
 
 function goal(id: string, p: Partial<Goal> = {}): Goal {
-  return { id, name: id, color: "#336699", kind: "min", trackBy: "time", activeDays: 127, sortOrder: 0, archivedOn: null, createdAt: 0, updatedAt: 0, ...p };
+  return { id, name: id, color: "#336699", kind: "min", trackBy: "time", activeDays: 127, stat: null, sortOrder: 0, archivedOn: null, createdAt: 0, updatedAt: 0, ...p };
 }
 const target = (goalId: string, weekStart: string, targetMinutes: number | null): WeekTarget => ({
   goalId,

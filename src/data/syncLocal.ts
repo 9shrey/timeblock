@@ -18,7 +18,7 @@ export interface OutboxEntry extends SyncChange {
   ver: number;
 }
 
-/** Preferences that belong to one device. Matches the list in 0006_sync.sql. */
+/** Preferences that belong to one device. Matches the list in 0008_quests.sql (first set in 0006_sync.sql). */
 export const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set([
   "theme",
   "notifyNextBlock",
@@ -26,6 +26,10 @@ export const LOCAL_SETTING_KEYS: ReadonlySet<string> = new Set([
   "notifyWeeklyReview",
   "closeToTray",
   "autoCheckUpdates",
+  "notifyQuests",
+  "morningMinute",
+  "eveningMinute",
+  "sounds",
 ]);
 
 const notLocalSetting = `key NOT IN (${[...LOCAL_SETTING_KEYS].map((k) => `'${k}'`).join(", ")})`;

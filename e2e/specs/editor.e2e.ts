@@ -124,8 +124,8 @@ describe("Desktop integration (native)", () => {
     await expect(list.$("li")).toHaveText(expect.stringContaining("Manual"));
     await list.$("li").$("button*=Restore").click();
     await $("button*=Replace current data").click();
-    // The window reloads on the restored file.
-    await $("[data-col-key]").waitForExist({ timeout: 15000 });
+    // The window reloads on the restored file (and opens on Quests).
+    await $('[aria-labelledby="quests-heading"]').waitForExist({ timeout: 15000 });
     await gotoView("Day");
     await browser.waitUntil(async () => (await itemLabels()).some((l) => l.startsWith("Plan, 14:00–16:00")), {
       timeout: 5000,

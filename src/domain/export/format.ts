@@ -7,6 +7,7 @@ import type {
   Block,
   CalendarSubscription,
   ChecklistItem,
+  DayQuests,
   EntityMap,
   ExportData,
   ExportFile,
@@ -46,6 +47,7 @@ const goalOut = (g: Goal): Goal => ({
   kind: g.kind,
   trackBy: g.trackBy,
   activeDays: g.activeDays,
+  stat: g.stat ?? null,
   sortOrder: g.sortOrder,
   archivedOn: g.archivedOn,
   createdAt: g.createdAt,
@@ -127,6 +129,15 @@ const subscriptionOut = (s: CalendarSubscription): CalendarSubscription => ({
   updatedAt: s.updatedAt,
 });
 
+const questsOut = (q: DayQuests): DayQuests => ({
+  day: q.day,
+  items: q.items.map((i) => ({ goalId: i.goalId, minutes: i.minutes })),
+  rerolled: [...q.rerolled],
+  recappedAt: q.recappedAt,
+  createdAt: q.createdAt,
+  updatedAt: q.updatedAt,
+});
+
 const noteOut = (n: WeekNote): WeekNote => ({ weekStart: n.weekStart, text: n.text, updatedAt: n.updatedAt });
 
 /** Sorts every table by primary key and copies rows with a stable key order. */
@@ -141,6 +152,7 @@ export function normalizeExportData(data: ExportData): ExportData {
     blocks: sortRows("blocks", data.blocks).map(blockOut),
     weekNotes: sortRows("weekNotes", data.weekNotes).map(noteOut),
     calendarSubscriptions: sortRows("calendarSubscriptions", data.calendarSubscriptions).map(subscriptionOut),
+    dayQuests: sortRows("dayQuests", data.dayQuests ?? []).map(questsOut),
   };
 }
 

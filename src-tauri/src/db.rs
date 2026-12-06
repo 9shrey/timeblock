@@ -125,7 +125,7 @@ impl Db {
         if !is_query || !stmt.readonly() {
             return Err("db_select only runs read-only SELECT queries".into());
         }
-        let names: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
+        let names: Vec<String> = stmt.column_names().map(str::to_string).collect();
         let mut rows = stmt.query(params_from_iter(params(values)?)).map_err(err)?;
         let mut out = Vec::new();
         while let Some(row) = rows.next().map_err(err)? {
