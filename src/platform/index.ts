@@ -57,8 +57,13 @@ export interface Platform {
   notify(id: number, title: string, body: string): Promise<void>;
   /** Fires with `id` when the user clicks a notification shown by `notify`. */
   onNotificationClick(cb: (id: number) => void): Promise<() => void>;
-  /** Sets the "Today's next block" line in the tray menu. No-op where there is no tray (web). */
-  setTrayNextBlock(label: string | null): Promise<void>;
+  /** Rebuilds the tray menu: next block, goals to start a timer on, the running timer. No-op on web. */
+  setTrayMenu(menu: TrayMenu): Promise<void>;
+  /** Shows and focuses the main window (it may be hidden in the tray). No-op on web. */
+  showWindow(): Promise<void>;
+  /** Whether Timeblock opens in the tray when you log in; null where that isn't possible (web). */
+  getAutostart(): Promise<boolean | null>;
+  setAutostart(enabled: boolean): Promise<void>;
   /** Whether closing the window hides it to the tray instead of quitting. No-op on web. */
   setCloseToTray(enabled: boolean): Promise<void>;
   /** Fires when a tray menu action needing app state (not just show/hide/quit) is clicked. */
@@ -106,7 +111,17 @@ export async function responseText(res: Response): Promise<string> {
   return res.text();
 }
 
-export type TrayAction = "startTimer" | "confirmRestOfDay";
+/** `startGoal:<goal id>` starts a timer on that goal. */
+export type TrayAction = "startTimer" | "stopTimer" | "confirmRestOfDay" | `startGoal:${string}`;
+
+export interface TrayMenu {
+  /** "Gym · 18:00" for the running or next plan block today; null if there is none. */
+  nextBlock: string | null;
+  /** Goals offered under "Start timer". */
+  goals: { id: string; name: string }[];
+  /** "Gym, 12m" while a timer runs: the menu then offers "Stop timer" instead. */
+  running: string | null;
+}
 
 export { isTauri };
 

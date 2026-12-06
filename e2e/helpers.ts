@@ -4,18 +4,29 @@ import { browser, $, $$ } from "@wdio/globals";
 
 export const DEMO_NOW = "2026-10-21T14:00"; // a Wednesday; the demo seed is built around it
 
-/** Loads the app with the demo data and a frozen clock, and waits for the timeline. */
-export async function openSeeded(now = DEMO_NOW): Promise<void> {
+/** The app opens on Quests; most specs work in the Day view. */
+async function openDay(): Promise<void> {
+  const day = $('nav button[aria-label="Day"]');
+  await day.waitForExist();
+  await day.click();
+  await $("[data-col-key]").waitForExist();
+  // Leave keyboard focus on the page, not the nav button (Enter would click it again).
+  await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/** Loads the app with the demo data and a frozen clock, in the Day view (or Quests). */
+export async function openSeeded(now = DEMO_NOW, opts: { view?: "day" | "quests" } = {}): Promise<void> {
   // A right-click (context menu tests) can leave WebDriver's pointer state dirty.
   await browser.releaseActions();
   await browser.url(`tauri://localhost/?seed=demo&now=${now}`);
-  await $("[data-col-key]").waitForExist();
+  if (opts.view === "quests") await $('[aria-labelledby="quests-heading"]').waitForExist();
+  else await openDay();
 }
 
-/** Reloads without reseeding (keeps the frozen clock). */
+/** Reloads without reseeding (keeps the frozen clock), back in the Day view. */
 export async function reload(now = DEMO_NOW): Promise<void> {
   await browser.url(`tauri://localhost/?now=${now}`);
-  await $("[data-col-key]").waitForExist();
+  await openDay();
 }
 
 export async function key(...keys: string[]): Promise<void> {
@@ -104,7 +115,7 @@ export async function summary(): Promise<string> {
   return (await $('[aria-label="Day summary"]').getText()).replace(/\s+/g, " ");
 }
 
-export async function gotoView(label: "Day" | "Week" | "Goals" | "Review" | "Settings"): Promise<void> {
+export async function gotoView(label: "Quests" | "Day" | "Week" | "Goals" | "Review" | "Settings"): Promise<void> {
   // A dialog that is still closing covers the sidebar and swallows the click.
   await $('[role="dialog"]').waitForExist({ reverse: true });
   await $(`nav button[aria-label^="${label}"]`).click();

@@ -1,6 +1,7 @@
 import { TABLES } from "@/domain/changes";
 import { settingRow } from "@/domain/settings";
 import { weekDays } from "@/domain/time/localDate";
+import type { ActualInterval } from "@/domain/game/minutes";
 import type {
   ChecklistItem,
   BaseData,
@@ -31,13 +32,14 @@ export class SqliteRepository implements Repository {
   }
 
   async loadBase(): Promise<BaseData> {
-    const [goals, weekTargets, settings, templates, routines, calendarSubscriptions] = await Promise.all([
+    const [goals, weekTargets, settings, templates, routines, calendarSubscriptions, dayQuests] = await Promise.all([
       this.driver.select("SELECT * FROM goals ORDER BY sort_order, created_at"),
       this.driver.select("SELECT * FROM week_targets ORDER BY goal_id, week_start"),
       this.driver.select("SELECT * FROM settings ORDER BY key"),
       this.driver.select("SELECT * FROM templates ORDER BY name, id"),
       this.driver.select("SELECT * FROM routines ORDER BY start_minute, id"),
       this.driver.select("SELECT * FROM calendar_subscriptions ORDER BY created_at, id"),
+      this.driver.select("SELECT * FROM day_quests ORDER BY day"),
     ]);
     return {
       goals: fromRows("goals", goals),
@@ -46,6 +48,7 @@ export class SqliteRepository implements Repository {
       templates: fromRows("templates", templates),
       routines: fromRows("routines", routines),
       calendarSubscriptions: fromRows("calendarSubscriptions", calendarSubscriptions),
+      dayQuests: fromRows("dayQuests", dayQuests),
     };
   }
 
@@ -68,6 +71,13 @@ export class SqliteRepository implements Repository {
       checklistItems: fromRows("checklistItems", items),
       weekNote: fromRows("weekNotes", notes)[0] ?? null,
     };
+  }
+
+  async loadActualIntervals(): Promise<ActualInterval[]> {
+    const rows = await this.driver.select(
+      "SELECT day, goal_id, start_minute, end_minute FROM blocks WHERE layer = 'actual' AND goal_id IS NOT NULL",
+    );
+    return rows.map((r) => ({ day: String(r.day), goalId: String(r.goal_id), start: Number(r.start_minute), end: Number(r.end_minute) }));
   }
 
   /** Blocks in `[fromDay, toExclusive)`, for Trends/CSV export: one indexed range query, no week chunking. */

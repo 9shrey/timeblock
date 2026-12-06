@@ -20,7 +20,9 @@ import { nextColor, PALETTE } from "@/domain/goals/palette";
 import { ALL_DAYS } from "@/domain/goals/progress";
 import { effectiveTarget } from "@/domain/goals/targets";
 import { formatHours, weekNumber } from "@/domain/time/localDate";
-import type { Goal, GoalKind, LocalDate } from "@/domain/types";
+import { guessStat, STATS, statInfo } from "@/domain/game/stats";
+import type { Goal, GoalKind, LocalDate, StatId } from "@/domain/types";
+import { STAT_ICONS } from "@/features/quests/parts";
 import { createGoal, deleteGoal, editGoal, setTarget } from "@/state/goalCommands";
 import { goalList, targetList, weekOf } from "@/state/selectors";
 import { useStore } from "@/state/store";
@@ -50,6 +52,8 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
   const [color, setColor] = useState(goal?.color ?? nextColor(goals.map((g) => g.color)));
   const [kind, setKind] = useState<GoalKind>(goal?.kind ?? "min");
   const [activeDays, setActiveDays] = useState(goal?.activeDays ?? ALL_DAYS);
+  const [stat, setStat] = useState<StatId | null>(goal?.stat ?? null);
+  const shownStat = stat ?? guessStat(name);
   const [target, setTargetText] = useState(initialTarget);
   const parsed = target.trim() === "" ? null : parseTargetInput(target);
   const targetInvalid = parsed === undefined;
@@ -60,9 +64,9 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
   const save = () => {
     if (!valid || parsed === undefined) return;
     if (goal) {
-      editGoal(goal, { name, color, kind, activeDays });
+      editGoal(goal, { name, color, kind, activeDays, stat });
       if (target.trim() !== initialTarget) setTarget(goal.id, targetWeek, parsed);
-    } else if (createGoal({ name, color, kind, activeDays, targetMinutes: parsed }, targetWeek) === null) {
+    } else if (createGoal({ name, color, kind, activeDays, stat, targetMinutes: parsed }, targetWeek) === null) {
       return;
     }
     onDone();
@@ -136,6 +140,38 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
           <WeekdayPicker value={activeDays} onChange={setActiveDays} weekStartDay={settings.weekStartDay} label="Days this goal is worked on" />
           <p className={cn("text-xs", activeDays === 0 ? "text-destructive" : "text-muted-foreground")}>
             {activeDays === 0 ? "Pick at least one day." : "Pace is measured over these days, so a weekday goal isn't behind on Saturday."}
+          </p>
+        </div>
+      )}
+      {kind === "min" && (
+        <div className="grid gap-1.5">
+          <Label id="goal-stat-label">Levels up</Label>
+          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby="goal-stat-label">
+            {STATS.map((s) => {
+              const Icon = STAT_ICONS[s.id];
+              const on = s.id === shownStat;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setStat(s.id)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                    on && "border-foreground bg-accent font-medium",
+                  )}
+                >
+                  <Icon className="size-4 text-muted-foreground" aria-hidden />
+                  {s.name}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {stat === null
+              ? `Guessed from the name (${statInfo(shownStat).hint.toLowerCase()}). Pick another to change it.`
+              : `${statInfo(stat).hint}. Time on this goal earns XP for this stat on the Quests page.`}
           </p>
         </div>
       )}

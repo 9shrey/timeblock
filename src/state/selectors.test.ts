@@ -45,7 +45,7 @@ describe("activeGoals", () => {
       name: id,
       color: "#000000",
       kind: "min" as const,
-      trackBy: "time" as const, activeDays: 127,
+      trackBy: "time" as const, activeDays: 127, stat: null,
       sortOrder: 0,
       archivedOn,
       createdAt: 1,

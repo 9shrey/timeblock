@@ -11,6 +11,8 @@ import { checklistList, goalList, statsFor, targetList, weekOf } from "@/state/s
 import { useStore } from "@/state/store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { statInfo, statOf } from "@/domain/game/stats";
+import { STAT_ICONS } from "@/features/quests/parts";
 import { useDragReorder } from "./useDragReorder";
 import { Checklist } from "./Checklist";
 import { GoalDialog } from "./GoalDialog";
@@ -52,6 +54,7 @@ function GoalRow({
           <Pencil className="size-3 text-muted-foreground" />
         </button>
         {stats && stats.status !== "no_target" && <StatusChip status={stats.status} />}
+        {goal.kind === "min" && <StatTag goal={goal} />}
         <div className="flex-1" />
         <span className="text-sm text-muted-foreground" title={goal.kind === "min" ? "At least" : "At most"}>
           {goal.kind === "min" ? "at least" : "at most"}
@@ -76,6 +79,18 @@ function GoalRow({
         <Checklist goalId={goal.id} weekStart={weekStart} items={items} />
       </div>
     </section>
+  );
+}
+
+/** Which stat the goal levels on the Quests page. */
+function StatTag({ goal }: { goal: Goal }) {
+  const stat = statInfo(statOf(goal));
+  const Icon = STAT_ICONS[stat.id];
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`Time on ${goal.name} levels up ${stat.name}`}>
+      <Icon className="size-3.5" aria-hidden />
+      {stat.name}
+    </span>
   );
 }
 

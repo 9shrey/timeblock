@@ -19,6 +19,7 @@ import { setCommandPaletteOpen, useUi } from "@/state/ui";
 import { goToday } from "./TopBar";
 
 const VIEWS: { view: View; label: string; key: string }[] = [
+  { view: "quests", label: "Quests", key: "q" },
   { view: "day", label: "Day", key: "d" },
   { view: "week", label: "Week", key: "w" },
   { view: "month", label: "Month", key: "m" },

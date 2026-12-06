@@ -90,7 +90,12 @@ export const webPlatform: Platform = {
     notificationClickListeners.add(cb);
     return () => notificationClickListeners.delete(cb);
   },
-  async setTrayNextBlock() {},
+  async setTrayMenu() {},
+  async showWindow() {
+    window.focus();
+  },
+  getAutostart: async () => null,
+  async setAutostart() {},
   async setCloseToTray() {},
   async onTrayAction() {
     return () => {};

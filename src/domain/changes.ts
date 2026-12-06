@@ -11,6 +11,7 @@ export const TABLES: readonly Table[] = [
   "blocks",
   "weekNotes",
   "calendarSubscriptions",
+  "dayQuests",
 ] as const;
 
 /** Primary key of a row, as used in `DataState` and `del` changes. */
@@ -24,6 +25,8 @@ export function keyOf<T extends Table>(table: T, row: EntityMap[T]): string {
       return (row as EntityMap["weekNotes"]).weekStart;
     case "settings":
       return (row as EntityMap["settings"]).key;
+    case "dayQuests":
+      return (row as EntityMap["dayQuests"]).day;
     default:
       return (row as { id: string }).id;
   }
@@ -34,7 +37,7 @@ export function targetKey(goalId: string, weekStart: string): string {
 }
 
 export function emptyState(): DataState {
-  return { settings: {}, goals: {}, weekTargets: {}, checklistItems: {}, templates: {}, routines: {}, blocks: {}, weekNotes: {}, calendarSubscriptions: {} };
+  return { settings: {}, goals: {}, weekTargets: {}, checklistItems: {}, templates: {}, routines: {}, blocks: {}, weekNotes: {}, calendarSubscriptions: {}, dayQuests: {} };
 }
 
 export function stateFrom(rows: { [T in Table]?: EntityMap[T][] }): DataState {

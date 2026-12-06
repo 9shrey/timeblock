@@ -4,7 +4,7 @@
  * state (done, adjusted, skipped, unconfirmed, pending) represented.
  */
 import { addDays, weekDays, weekStartOf } from "@/domain/time/localDate";
-import type { Block, ChecklistItem, ExportData, Goal, LocalDate, Now, WeekTarget } from "@/domain/types";
+import type { Block, ChecklistItem, DayQuests, ExportData, Goal, LocalDate, Now, WeekTarget } from "@/domain/types";
 
 const T0 = 1_760_000_000_000;
 const h = (hours: number) => Math.round(hours * 60);
@@ -27,6 +27,7 @@ export function demoSeed(now: Now): ExportData {
     kind,
     trackBy: "time",
     activeDays,
+    stat: null,
     sortOrder,
     archivedOn: null,
     createdAt: T0,
@@ -170,6 +171,16 @@ export function demoSeed(now: Now): ExportData {
     item(errands, thisWeek, "Return library books", false, 1),
   ];
 
+  // Quests for the last ten days and today: Thesis on its weekdays, Exercise every day.
+  // Whether each was cleared follows from the blocks above, so the streak tells their story.
+  const dayQuests: DayQuests[] = [];
+  for (let d = addDays(now.day, -10); d <= now.day; d = addDays(d, 1)) {
+    if (d < lastWeek) continue;
+    const weekdayIndex = weekDays(weekStartOf(d, 1)).indexOf(d);
+    const items = weekdayIndex < 5 ? [{ goalId: thesis.id, minutes: 90 }, { goalId: exercise.id, minutes: 45 }] : [{ goalId: exercise.id, minutes: 60 }];
+    dayQuests.push({ day: d, items, rerolled: [], recappedAt: d < now.day ? T0 : null, createdAt: T0, updatedAt: T0 });
+  }
+
   return {
     settings: [],
     goals: [thesis, exercise, social, errands],
@@ -180,6 +191,7 @@ export function demoSeed(now: Now): ExportData {
     blocks,
     weekNotes: [{ weekStart: lastWeek, text: "Good focus week; gym slipped midweek.", updatedAt: T0 }],
     calendarSubscriptions: [],
+    dayQuests,
   };
 }
 
@@ -193,4 +205,5 @@ export const EMPTY_DATA: ExportData = {
   blocks: [],
   weekNotes: [],
   calendarSubscriptions: [],
+  dayQuests: [],
 };

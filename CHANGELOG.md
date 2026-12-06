@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Quests, the new home view (`q`).** Each day you get up to three small quests ("Gym 45m",
+  "Read 20m") for the goals your plan doesn't cover this week, sized from what's left of each
+  target. **Log** a quest in one click (it's logged as ending now), start a **timer** on it, or
+  **swap** it for another goal (three swaps a day). A quest clears as soon as that much time is
+  logged on its goal, however you log it, Day view included.
+- **Levels, stats and streaks.** Logged time on "at least" goals earns XP (1 a minute for the
+  first hour of the day, then half, up to 150 per goal per day), plus 25 per cleared quest and 50
+  for clearing them all. Each goal levels a stat (Strength, Stamina, Intellect, Wisdom, Charisma,
+  Craft), guessed from its name or picked in the goal dialog. Your streak counts days with a
+  cleared quest; freezes cover a missed day (clear every quest to earn one, hold up to two).
+  Nothing is stored: editing a block changes your XP honestly.
+- Celebrations: the quest card fills with the goal's color, confetti on clear, a level-up banner
+  and an optional chime (**Settings → Sounds**). Reduced motion turns the confetti off.
+- **Log something else**: pick a goal and a duration on the Quests view to log it in two clicks.
+- **Evening wrap-up**: from 18:00 the Quests view asks whether today's plan blocks happened (Did
+  it / Didn't), then **Done for today**.
+- **Quest check-ins**: a morning notification with today's quests and an evening "How did today
+  go?" (times in Settings). They fire once a day even if the computer slept through the time,
+  and replace the separate unconfirmed-blocks nudge while on. Clicking one opens the Quests view.
+- **Tray timer on a goal**: Start timer now lists your goals; while it runs the tray shows Stop
+  timer with the elapsed time.
+- **Open at login** (Settings → Desktop): starts hidden in the tray so check-ins reach you.
+
+### Changed
+- Timeblock opens on Quests instead of Day view.
+- The export file carries goal stats and each day's quests (still format 4; older files import
+  with no quests).
+
 ## [0.4.0] - 2026-10-30
 
 ### Removed

@@ -54,6 +54,9 @@ fn reveal_data_dir(app: tauri::AppHandle, db: State<'_, Db>) -> Result<(), Strin
         .map_err(|e| e.to_string())
 }
 
+/// Passed by the login item that "Open at login" installs: start hidden in the tray.
+const AUTOSTART_ARG: &str = "--autostart";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -81,6 +84,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![AUTOSTART_ARG]),
+        ))
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let db = Db::open(&dir)
@@ -91,6 +98,10 @@ pub fn run() {
             if option_env!("VITE_E2E") != Some("1") {
                 tray::build(app.handle())?;
                 if let Some(window) = app.get_webview_window("main") {
+                    // Opened by the login item: live in the tray until you open the window.
+                    if std::env::args().any(|a| a == AUTOSTART_ARG) {
+                        let _ = window.hide();
+                    }
                     let app_handle = app.handle().clone();
                     window.on_window_event(move |event| {
                         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -121,8 +132,9 @@ pub fn run() {
             reveal_data_dir,
             files::save_text_file,
             files::open_text_file,
-            tray::set_tray_next_block,
+            tray::set_tray_menu,
             tray::set_close_to_tray,
+            tray::show_window,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -15,6 +15,10 @@ export const DEFAULT_SETTINGS: Settings = {
   closeToTray: false,
   timeFormat: "24h",
   autoCheckUpdates: true,
+  notifyQuests: true,
+  morningMinute: 9 * 60,
+  eveningMinute: 20 * 60,
+  sounds: true,
 };
 
 /** Per-key schemas. Invalid or missing values fall back to the default. */
@@ -32,6 +36,10 @@ const schemas: { [K in keyof Settings]: z.ZodType<Settings[K]> } = {
   closeToTray: z.boolean(),
   timeFormat: z.enum(["24h", "12h"]),
   autoCheckUpdates: z.boolean(),
+  notifyQuests: z.boolean(),
+  morningMinute: z.number().int().min(0).max(1439),
+  eveningMinute: z.number().int().min(0).max(1439),
+  sounds: z.boolean(),
 };
 
 export const SETTING_KEYS = Object.keys(schemas) as (keyof Settings)[];

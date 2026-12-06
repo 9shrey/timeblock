@@ -188,3 +188,36 @@ describe("Settings (native)", () => {
     expect(await itemLabels()).toContain("Plan, 17:00–17:30, Snapped, no goal, upcoming");
   });
 });
+
+describe("Quests (native)", () => {
+  beforeEach(async () => {
+    await openSeeded(undefined, { view: "quests" });
+  });
+
+  it("opens on today's quests and clears one with a single click", async () => {
+    const thesis = $('[data-quest-goal="seed-goal-thesis"]');
+    const exercise = $('[data-quest-goal="seed-goal-exercise"]');
+    // Wednesday in the demo: the 7:00 gym session is logged, the morning's thesis block isn't.
+    await expect(exercise).toHaveAttribute("aria-label", expect.stringContaining("cleared"));
+    await expect(thesis).not.toHaveAttribute("aria-label", expect.stringContaining("cleared"));
+    expect(await mainText()).toMatch(/Level\s*\d+/);
+
+    await thesis.$("button=Log 1h 30m").click();
+    await expect(thesis).toHaveAttribute("aria-label", expect.stringContaining("cleared"));
+    // Several toasts arrive at once (quest, full clear, stat level); Sonner re-renders the stack
+    // while they settle, so read their text in the page rather than through element handles.
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(() => [...document.querySelectorAll("[data-sonner-toast]")].map((e) => e.textContent ?? ""))).some((t) =>
+          t.includes("Quest cleared: Thesis"),
+        ),
+      { timeout: 3000, timeoutMsg: "no 'Quest cleared' toast" },
+    );
+
+    // The logged block is an ordinary actual block, so it shows up in the Day view too.
+    await gotoView("Day");
+    expect(await itemLabels()).toEqual(expect.arrayContaining([expect.stringMatching(/^Actual, 12:30–14:00, Thesis, goal Thesis/)]));
+    await gotoView("Quests");
+    await snap("quests");
+  });
+});

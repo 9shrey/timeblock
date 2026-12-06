@@ -2,7 +2,8 @@
  * Row ↔ entity mapping and per-table upsert/delete SQL. The only place that knows
  * column names; everything above works with camelCase domain types.
  */
-import type { EntityMap, Table, Template } from "@/domain/types";
+import { isStatId } from "@/domain/game/stats";
+import type { DayQuests, EntityMap, Table, Template } from "@/domain/types";
 import type { SqlRow, SqlStmt, SqlValue } from "./drivers/SqlDriver";
 
 interface TableSpec<T extends Table> {
@@ -32,6 +33,12 @@ const parseJsonArray = (v: SqlValue | undefined): unknown[] => {
   }
 };
 
+const isQuestItem = (x: unknown): x is DayQuests["items"][number] =>
+  typeof x === "object" &&
+  x !== null &&
+  typeof (x as { goalId?: unknown }).goalId === "string" &&
+  Number.isInteger((x as { minutes?: unknown }).minutes);
+
 export const TABLE_SPECS: { [T in Table]: TableSpec<T> } = {
   settings: {
     name: "settings",
@@ -43,9 +50,9 @@ export const TABLE_SPECS: { [T in Table]: TableSpec<T> } = {
   },
   goals: {
     name: "goals",
-    columns: ["id", "name", "color", "kind", "track_by", "active_days", "sort_order", "archived_on", "created_at", "updated_at"],
+    columns: ["id", "name", "color", "kind", "track_by", "active_days", "stat", "sort_order", "archived_on", "created_at", "updated_at"],
     pk: ["id"],
-    toRow: (e) => [e.id, e.name, e.color, e.kind, e.trackBy, e.activeDays ?? 127, e.sortOrder, e.archivedOn, e.createdAt, e.updatedAt],
+    toRow: (e) => [e.id, e.name, e.color, e.kind, e.trackBy, e.activeDays ?? 127, isStatId(e.stat) ? e.stat : null, e.sortOrder, e.archivedOn, e.createdAt, e.updatedAt],
     fromRow: (r) => ({
       id: str(r.id),
       name: str(r.name),
@@ -53,6 +60,7 @@ export const TABLE_SPECS: { [T in Table]: TableSpec<T> } = {
       kind: r.kind === "max" ? "max" : "min",
       trackBy: r.track_by === "tasks" ? "tasks" : "time",
       activeDays: r.active_days === undefined || r.active_days === null ? 127 : num(r.active_days),
+      stat: isStatId(r.stat) ? r.stat : null,
       sortOrder: num(r.sort_order),
       archivedOn: strOrNull(r.archived_on),
       createdAt: num(r.created_at),
@@ -233,6 +241,29 @@ export const TABLE_SPECS: { [T in Table]: TableSpec<T> } = {
     pk: ["id"],
     toRow: (e) => [e.id, e.name, e.url, e.createdAt, e.updatedAt],
     fromRow: (r) => ({ id: str(r.id), name: str(r.name), url: str(r.url), createdAt: num(r.created_at), updatedAt: num(r.updated_at) }),
+    keyParams: single,
+  },
+  dayQuests: {
+    name: "day_quests",
+    columns: ["day", "items", "rerolled", "recapped_at", "created_at", "updated_at"],
+    pk: ["day"],
+    // Rows pulled from another device are only as well-formed as that device made them.
+    toRow: (e) => [
+      e.day,
+      JSON.stringify(Array.isArray(e.items) ? e.items.filter(isQuestItem) : []),
+      JSON.stringify(Array.isArray(e.rerolled) ? e.rerolled.filter((x) => typeof x === "string") : []),
+      e.recappedAt ?? null,
+      e.createdAt,
+      e.updatedAt,
+    ],
+    fromRow: (r) => ({
+      day: str(r.day),
+      items: parseJsonArray(r.items).filter(isQuestItem),
+      rerolled: parseJsonArray(r.rerolled).filter((x): x is string => typeof x === "string"),
+      recappedAt: numOrNull(r.recapped_at),
+      createdAt: num(r.created_at),
+      updatedAt: num(r.updated_at),
+    }),
     keyParams: single,
   },
   weekNotes: {

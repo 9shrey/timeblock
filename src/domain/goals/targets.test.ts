@@ -25,7 +25,7 @@ const goal = (id: string, sortOrder = 0): Goal => ({
   name: id,
   color: "#123456",
   kind: "min",
-  trackBy: "time", activeDays: 127,
+  trackBy: "time", activeDays: 127, stat: null,
   sortOrder,
   archivedOn: null,
   createdAt: 0,
@@ -95,7 +95,7 @@ describe("createGoal / updateGoal", () => {
   it("creates a trimmed goal at the end plus a target row for the viewed week", () => {
     const env = testEnv(1000);
     const { goal: g, changes } = createGoal(
-      { name: "  Thesis ", color: "#ff0000", kind: "min", activeDays: 127, targetMinutes: 600 },
+      { name: "  Thesis ", color: "#ff0000", kind: "min", activeDays: 127, stat: null, targetMinutes: 600 },
       W2,
       [goal("a", 3), goal("b", 7)],
       env,
@@ -114,7 +114,7 @@ describe("createGoal / updateGoal", () => {
 
   it("first goal gets sortOrder 0", () => {
     const { goal: g } = createGoal(
-      { name: "x", color: "#000000", kind: "max", activeDays: 127, targetMinutes: null },
+      { name: "x", color: "#000000", kind: "max", activeDays: 127, stat: null, targetMinutes: null },
       W0,
       [],
       testEnv(),
