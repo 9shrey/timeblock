@@ -9,9 +9,11 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - **Quests, the new home view (`q`).** Each day you get up to three small quests ("Gym 45m",
   "Read 20m") for the goals your plan doesn't cover this week, sized from what's left of each
-  target. **Log** a quest in one click (it's logged as ending now), start a **timer** on it, or
-  **swap** it for another goal (three swaps a day). A quest clears as soon as that much time is
-  logged on its goal, however you log it, Day view included.
+  target but never more than a steady day's share of it, so falling behind doesn't make quests
+  bigger. **Log** a quest in one click (it goes in the latest free time before now, never on top
+  of time you already logged), start a **timer** on it, or **swap** it for another goal (three
+  swaps a day). A quest clears as soon as that much time is logged on its goal, however you log
+  it, Day view included.
 - **Levels, stats and streaks.** Logged time on "at least" goals earns XP (1 a minute for the
   first hour of the day, then half, up to 150 per goal per day), plus 25 per cleared quest and 50
   for clearing them all. Each goal levels a stat (Strength, Stamina, Intellect, Wisdom, Charisma,
@@ -21,6 +23,8 @@ All notable changes to this project are documented here. The format follows
 - Celebrations: the quest card fills with the goal's color, confetti on clear, a level-up banner
   and an optional chime (**Settings → Sounds**). Reduced motion turns the confetti off.
 - **Log something else**: pick a goal and a duration on the Quests view to log it in two clicks.
+- **The running timer in the top bar**, on every view, with how long it has run and a Stop
+  button. A quest card keeps its Stop button after the quest clears, while its timer runs.
 - **Evening wrap-up**: from 18:00 the Quests view asks whether today's plan blocks happened (Did
   it / Didn't), then **Done for today**.
 - **Quest check-ins**: a morning notification with today's quests and an evening "How did today
@@ -32,6 +36,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - Timeblock opens on Quests instead of Day view.
+- Stopping a timer ends its block at the current minute. A timer's block starts 15 minutes long
+  (your snap setting) so it shows on the timeline, and stopping early used to keep those
+  minutes. A timer stopped in the minute it started is removed.
 - The export file carries goal stats and each day's quests (still format 4; older files import
   with no quests).
 

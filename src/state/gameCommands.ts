@@ -3,7 +3,7 @@ import { systemEnv } from "@/domain/env";
 import { pickQuests, recapChanges, rerollChanges } from "@/domain/game/quests";
 import { weekStartOf } from "@/domain/time/localDate";
 import { logGoalTime, runningGoalId, startTimer, stopTimer } from "./commands";
-import { candidatesFor } from "./game";
+import { candidatesFor, gameViewOf } from "./game";
 import { commit, ensureWeek, useStore } from "./store";
 
 const env = systemEnv;
@@ -41,9 +41,20 @@ export function rerollQuest(index: number): boolean {
   return true;
 }
 
-/** Logs time on a goal, ending now. */
+/** Logs time on a goal, as late as possible before now (see `logGoalTime`). */
 export function logQuest(goalId: string, minutes: number): boolean {
   return logGoalTime(goalId, minutes) !== null;
+}
+
+/**
+ * A quest card's Log button: logs what's left of today's quest on `goalId`. A timer running
+ * on that goal is stopped first, since you're saying the quest is done.
+ */
+export function finishQuest(goalId: string): boolean {
+  if (runningGoalId() === goalId) stopTimer();
+  const quest = gameViewOf(state()).today?.quests.find((q) => q.goalId === goalId);
+  if (!quest || quest.cleared) return false;
+  return logQuest(goalId, quest.minutes - quest.done);
 }
 
 /** Starts (or, if it is already running for this goal, stops) a timer on a goal. */

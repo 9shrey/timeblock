@@ -58,6 +58,8 @@ export interface GoalStats extends Amounts {
   prorated: boolean;
   /** Current week: where a steady pace would be by now. Null otherwise or without a target. */
   expected: number | null;
+  /** `target` spread evenly over the active days it covers: a steady day's share. Null without a target. */
+  dayShare: number | null;
   /** Current week, "at least": actualSoFar − expected. Negative = behind pace. */
   paceDelta: number | null;
   /** See `Progress.planGap`. */
@@ -244,6 +246,7 @@ export function computeStats(input: StatsInput): WeekStats {
       targetFromWeek: t.fromWeek,
       prorated: pace?.prorated ?? false,
       expected: phase === "current" && pace ? pace.expected : null,
+      dayShare: pace ? pace.dayShare : null,
       paceDelta: p.paceDelta,
       planGap: p.planGap,
       checklist,
@@ -264,6 +267,7 @@ export function computeStats(input: StatsInput): WeekStats {
         targetFromWeek: null,
         prorated: false,
         expected: null,
+        dayShare: null,
         paceDelta: null,
         planGap: null,
         checklist: { done: 0, total: 0 },

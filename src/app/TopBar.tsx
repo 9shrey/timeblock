@@ -5,6 +5,7 @@ import { addDays, addMonths, formatDateLong, formatDateRange, formatMonthLong, w
 import { copyWeekPlan, redo, setSelectMode, undo } from "@/state/commands";
 import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
+import { RunningTimer } from "./RunningTimer";
 import { SyncIndicator } from "./SyncIndicator";
 
 /** Step size for ‹ › in the current view: a day in Day view, a week elsewhere. */
@@ -87,6 +88,7 @@ export function TopBar() {
         </Tooltip>
       )}
       <div className="flex-1" />
+      <RunningTimer />
       {(view === "day" || view === "week") && (
         <Tooltip>
           <TooltipTrigger asChild>

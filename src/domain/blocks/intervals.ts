@@ -41,6 +41,20 @@ export function subtract(a: Interval, bs: readonly Interval[]): Interval[] {
   return out;
 }
 
+/**
+ * The latest `length`-minute slot in [0, `end`) that overlaps none of `taken`, or null when
+ * no gap before `end` is that long.
+ */
+export function latestFreeSlot(taken: readonly Interval[], length: number, end: number): Interval | null {
+  if (length <= 0) return null;
+  const gaps = subtract({ start: 0, end }, taken);
+  for (let i = gaps.length - 1; i >= 0; i--) {
+    const g = gaps[i]!;
+    if (g.end - g.start >= length) return { start: g.end - length, end: g.end };
+  }
+  return null;
+}
+
 /** Intersection of `a` with `range`, or null if empty. */
 export function clip(a: Interval, range: Interval): Interval | null {
   const start = Math.max(a.start, range.start);

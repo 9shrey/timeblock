@@ -4,6 +4,7 @@
  */
 import { toast } from "sonner";
 import { nudgeInterval, resizeBy } from "@/domain/blocks/edit";
+import { latestFreeSlot } from "@/domain/blocks/intervals";
 import {
   confirmGhost,
   confirmRestOfDay as confirmRestOfDayChanges,
@@ -183,12 +184,15 @@ export function removeBlock(id: string): void {
     toast(laneError(b.layer));
     return;
   }
-  if (commitChecked(deleteBlock(b, blocks(), env), "Delete block")) {
-    const sel = state().selection;
-    if (sel?.kind === "block" && sel.id === id) select(null);
-    const ed = useUi.getState().editing;
-    if (ed?.ref.kind === "block" && ed.ref.id === id) closeEditor();
-  }
+  if (commitChecked(deleteBlock(b, blocks(), env), "Delete block")) forgetBlock(id);
+}
+
+/** After block `id` is deleted: drops the selection and closes the editor if they were on it. */
+function forgetBlock(id: string): void {
+  const sel = state().selection;
+  if (sel?.kind === "block" && sel.id === id) select(null);
+  const ed = useUi.getState().editing;
+  if (ed?.ref.kind === "block" && ed.ref.id === id) closeEditor();
 }
 
 // --- ghosts & plan state ---------------------------------------------------
@@ -346,17 +350,27 @@ export function startTimer(from?: { title: string; goalId: string | null }): str
 }
 
 /**
- * Logs `minutes` on a goal as an actual block ending now (or starting at midnight, very early
- * in the day). Used by quests and the quick log, where you say what you did, not when.
+ * Logs `minutes` on a goal as an actual block today, as late as possible before now. Used by
+ * quests and the quick log, where you say what you did, not when.
+ *
+ * The block goes in the latest gap before now that's free of other actual blocks, so the
+ * timeline doesn't stack up and the day's total stays right. Failing that, it only avoids
+ * the goal's own blocks: overlapping time counts once, so "Log 30m" would add less than 30.
+ * With no gap that long (just after midnight), it ends now, or starts at midnight.
  */
 export function logGoalTime(goalId: string, minutes: number): string | null {
   const { now, data } = state();
   const goal = data.goals[goalId];
   if (!goal) return null;
   const length = Math.max(1, Math.min(1440, Math.round(minutes)));
-  const start = Math.max(0, now.minute - length);
+  const actuals = blocks().filter((b) => b.layer === "actual" && b.day === now.day);
+  const taken = (bs: readonly Block[]) => bs.map((b) => ({ start: b.startMinute, end: b.endMinute }));
+  const slot =
+    latestFreeSlot(taken(actuals), length, now.minute) ??
+    latestFreeSlot(taken(actuals.filter((b) => b.goalId === goalId)), length, now.minute);
+  const start = slot?.start ?? Math.max(0, now.minute - length);
   const { block, changes } = createBlock(
-    { day: now.day, layer: "actual", startMinute: start, endMinute: Math.min(1440, start + length), title: goal.name, goalId },
+    { day: now.day, layer: "actual", startMinute: start, endMinute: slot?.end ?? Math.min(1440, start + length), title: goal.name, goalId },
     env,
   );
   return commitChecked(changes, `Log ${goal.name}`) ? block.id : null;
@@ -368,9 +382,23 @@ export function runningGoalId(): string | null {
   return id ? (blockById(id)?.goalId ?? null) : null;
 }
 
-/** Stops extending the running timer; the block keeps its current end time. */
+/**
+ * Stops the running timer, ending its block now. A timer's block starts a few minutes long
+ * so it shows on the timeline; stopping early drops those minutes, since they never
+ * happened. A timer stopped in the minute it started leaves nothing behind.
+ */
 export function stopTimer(): void {
+  const id = useUi.getState().runningBlockId;
+  if (!id) return;
   useUi.setState({ runningBlockId: null });
+  const block = blockById(id);
+  const { day, minute } = state().now;
+  if (!block || block.day !== day) return;
+  if (block.startMinute === minute) {
+    if (commitChecked(deleteBlock(block, blocks(), env), "Cancel timer")) forgetBlock(id);
+  } else if (block.startMinute < minute && block.endMinute > minute) {
+    commitChecked(updateBlock(block, { endMinute: minute }, env), "Stop timer");
+  }
 }
 
 /** Called from the clock tick: extends the running block's end to `now`, or stops it at midnight. */
@@ -379,7 +407,8 @@ export function extendRunningTimer(now: Now): void {
   if (!id) return;
   const block = blockById(id);
   if (!block || block.day !== now.day) {
-    stopTimer();
+    // Deleted, or its day is over: stop tracking it and leave the block as it is.
+    useUi.setState({ runningBlockId: null });
     return;
   }
   if (now.minute > block.endMinute) commit(updateBlock(block, { endMinute: Math.min(1440, now.minute) }, env), { noHistory: true });
