@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
 ### Added
 - **Quests, the new home view (`q`).** Each day you get up to three small quests ("Gym 45m",
   "Read 20m") for the goals your plan doesn't cover this week, sized from what's left of each
