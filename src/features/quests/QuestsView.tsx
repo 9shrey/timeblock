@@ -18,7 +18,7 @@ import type { Goal } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { confirm, skip } from "@/state/commands";
 import { useGame, type GameView } from "@/state/game";
-import { ensureTodayQuests, finishRecap, logQuest, rerollQuest, toggleQuestTimer } from "@/state/gameCommands";
+import { ensureTodayQuests, finishQuest, finishRecap, logQuest, rerollQuest, toggleQuestTimer } from "@/state/gameCommands";
 import { activeGoals, blocksOn, weekOf } from "@/state/selectors";
 import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
@@ -201,6 +201,31 @@ function QuestCard({
   const StatIcon = STAT_ICONS[stat.id];
   const timing = timerMinutes !== null;
 
+  // Also shown on a cleared card while its timer runs, so the timer can't be left going.
+  const timerButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant={timing ? "secondary" : "outline"}
+          className={cn(q.cleared && "bg-white/20 text-white hover:bg-white/30")}
+          onClick={() => toggleQuestTimer(q.goalId)}
+          aria-pressed={timing}
+        >
+          {timing ? (
+            <>
+              <Square className="fill-current" /> Stop <span className="tabular-nums">{formatDuration(timerMinutes)}</span>
+            </>
+          ) : (
+            <>
+              <Play /> Start
+            </>
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{timing ? "Stop the timer; the time stays logged" : `Start a timer that logs time on ${q.goal.name}`}</TooltipContent>
+    </Tooltip>
+  );
+
   return (
     <li
       data-quest-goal={q.goalId}
@@ -233,38 +258,30 @@ function QuestCard({
           </p>
         </div>
         {q.cleared ? (
-          <span className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-medium">
-            <Check className="size-4" /> Cleared
-          </span>
+          <div className="flex items-center gap-2">
+            {timing && timerButton}
+            <span className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-medium">
+              <Check className="size-4" /> Cleared
+            </span>
+          </div>
         ) : (
           <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant={timing ? "secondary" : "outline"} onClick={() => toggleQuestTimer(q.goalId)} aria-pressed={timing}>
-                  {timing ? (
-                    <>
-                      <Square className="fill-current" /> Stop <span className="tabular-nums">{formatDuration(timerMinutes)}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play /> Start
-                    </>
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{timing ? "Stop the timer; the time stays logged" : `Start a timer that logs time on ${q.goal.name}`}</TooltipContent>
-            </Tooltip>
+            {timerButton}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   onClick={() => {
-                    if (logQuest(q.goalId, left) && sounds) chime("log");
+                    if (finishQuest(q.goalId) && sounds) chime("log");
                   }}
                 >
                   Log {formatDuration(left)}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Logs {formatDuration(left)} on {q.goal.name}, ending now</TooltipContent>
+              <TooltipContent>
+                {timing
+                  ? `Stops the timer and logs the ${formatDuration(left)} left on ${q.goal.name}`
+                  : `Logs ${formatDuration(left)} on ${q.goal.name} in the latest free time before now`}
+              </TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -317,7 +334,7 @@ function QuickLog() {
       <h2 id="quicklog-heading" className="text-lg font-semibold">
         Log something else
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Did something toward a goal? Pick it, then how long. It's logged as ending now.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Did something toward a goal? Pick it, then how long. It's logged in the latest free time before now.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Goal">
         {goals.map((g) => (
           <button

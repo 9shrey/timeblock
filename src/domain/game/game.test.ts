@@ -106,15 +106,30 @@ describe("goal minutes", () => {
 describe("quest candidates", () => {
   const goals = [goal("gym", { sortOrder: 0 }), goal("read", { sortOrder: 1 }), goal("gate", { sortOrder: 2 })];
 
-  it("spreads each goal's uncovered target over the week's remaining active days", () => {
-    // Wednesday morning: 5 days left. Gym 5h → 60m, Read 2h → 24 → 30m, GATE 6h → 72 → 75m.
+  it("asks for a steady day's share of each target, even when behind", () => {
+    // Wednesday morning with nothing logged: spreading what's missing over the 5 days left
+    // would grow every quest. They stay at a seventh of the week instead:
+    // Gym 5h → 43 → 45m, Read 2h → 17 → 30m, GATE 6h → 51 → 60m.
     const c = candidatesAt({ day: WED, minute: 480 }, goals, [target("gym", 300), target("read", 120), target("gate", 360)]);
-    // Equally behind (nothing logged yet), so the biggest shortfall comes first.
+    // Equally behind, so the biggest shortfall comes first.
     expect(c.map((x) => [x.goalId, x.minutes])).toEqual([
-      ["gate", 75],
-      ["gym", 60],
+      ["gate", 60],
+      ["gym", 45],
       ["read", 30],
     ]);
+  });
+
+  it("asks for less when what's left, spread over the days left, is under a day's share", () => {
+    // Gym 5h with 4h done by Wednesday: 60m left over 5 days → 12 → 15m.
+    const blocks = [block({ day: MON, startMinute: 600, endMinute: 840 })];
+    const c = candidatesAt({ day: WED, minute: 480 }, goals, [target("gym", 300)], blocks);
+    expect(c.map((x) => [x.goalId, x.minutes])).toEqual([["gym", 15]]);
+  });
+
+  it("takes a day's share over the goal's active days only", () => {
+    // 5h on weekdays is an hour a day; behind on Wednesday, it's still an hour.
+    const c = candidatesAt({ day: WED, minute: 480 }, [goal("thesis", { activeDays: 0b0111110 })], [target("thesis", 300)]);
+    expect(c.map((x) => [x.goalId, x.minutes])).toEqual([["thesis", 60]]);
   });
 
   it("ranks goals by how much of their target is still uncovered", () => {

@@ -8,13 +8,16 @@ import { del, put } from "@/domain/changes";
 import { MAX_QUEST_MINUTES, MIN_QUEST_MINUTES } from "@/domain/game/quests";
 import { NOW, seededStore } from "@/test/harness";
 import type { SqliteRepository } from "@/data/SqliteRepository";
+import type { Block } from "@/domain/types";
 import { gameViewOf } from "./game";
-import { ensureTodayQuests, finishRecap, logQuest, rerollQuest, toggleQuestTimer } from "./gameCommands";
+import { ensureTodayQuests, finishQuest, finishRecap, logQuest, rerollQuest, toggleQuestTimer } from "./gameCommands";
 import { commit, flushWrites, reloadFromDb, undo, useStore } from "./store";
 import { useUi } from "./ui";
 
 const game = () => gameViewOf(useStore.getState());
 const todayRow = () => useStore.getState().data.dayQuests[NOW.day];
+const block = (id: string) => useStore.getState().data.blocks[id];
+const actualsToday = () => Object.values(useStore.getState().data.blocks).filter((b) => b.day === NOW.day && b.layer === "actual");
 
 let repo: SqliteRepository;
 
@@ -66,6 +69,51 @@ describe("today's quests", () => {
     commit([del("blocks", logged!.id)], { label: "Delete" });
     undo();
     expect(game().today!.quests.find((q) => q.goalId === thesis.goalId)!.cleared).toBe(true);
+  });
+
+  it("finishing a quest whose timer runs stops the timer and logs the rest before it", () => {
+    const THESIS = "seed-goal-thesis";
+    toggleQuestTimer(THESIS); // 14:00, reserving 14:00–14:15
+    const timerId = useUi.getState().runningBlockId!;
+    useStore.setState({ now: { ...NOW, minute: NOW.minute + 10 } });
+    expect(game().today!.quests.find((q) => q.goalId === THESIS)).toMatchObject({ minutes: 90, done: 10 });
+
+    expect(finishQuest(THESIS)).toBe(true);
+    expect(useUi.getState().runningBlockId).toBeNull();
+    expect(block(timerId)).toMatchObject({ startMinute: 840, endMinute: 850 });
+    // The last 80 minutes go right before the timer's block instead of on top of it.
+    expect(actualsToday().find((b) => b.goalId === THESIS && b.id !== timerId)).toMatchObject({ startMinute: 760, endMinute: 840 });
+    expect(game().today!.quests.find((q) => q.goalId === THESIS)).toMatchObject({ done: 90, cleared: true });
+    expect(finishQuest(THESIS)).toBe(false);
+  });
+
+  it("logs into free time before now, so logs don't stack on each other", () => {
+    expect(logQuest("seed-goal-exercise", 60)).toBe(true);
+    expect(logQuest("seed-goal-thesis", 30)).toBe(true);
+    const spans = actualsToday()
+      .map((b) => [b.goalId, b.startMinute, b.endMinute])
+      .sort((a, b) => Number(a[1]) - Number(b[1]));
+    expect(spans).toEqual([
+      ["seed-goal-exercise", 420, 480], // the seeded gym session
+      ["seed-goal-thesis", 750, 780],
+      ["seed-goal-exercise", 780, 840],
+    ]);
+  });
+
+  it("only keeps off the goal's own time when the rest of the day is logged", () => {
+    const social = (id: string, startMinute: number, endMinute: number): Block => ({
+      ...actualsToday()[0]!,
+      id,
+      startMinute,
+      endMinute,
+      title: "Out",
+      goalId: "seed-goal-social",
+    });
+    commit([put("blocks", social("s1", 0, 420)), put("blocks", social("s2", 480, 840))]);
+    expect(logQuest("seed-goal-exercise", 30)).toBe(true);
+    expect(actualsToday().filter((b) => b.goalId === "seed-goal-exercise").map((b) => [b.startMinute, b.endMinute])).toEqual(
+      expect.arrayContaining([[810, 840]]),
+    );
   });
 
   it("refuses a reroll when no other goal needs time", () => {

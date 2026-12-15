@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { clip, intersect, merge, subtract, unionLength, type Interval } from "./intervals";
+import { clip, intersect, latestFreeSlot, merge, subtract, unionLength, type Interval } from "./intervals";
 
 const arbInterval = fc
   .tuple(fc.integer({ min: 0, max: 1440 }), fc.integer({ min: 0, max: 1440 }))
@@ -65,6 +65,35 @@ describe("subtract", () => {
         expect(unionLength(rest) + unionLength(inter)).toBe(len(a));
         expect(merge([...rest, ...inter])).toEqual(merge([a]));
         expect(intersect(rest, bs)).toEqual([]);
+      }),
+    );
+  });
+});
+
+describe("latestFreeSlot", () => {
+  it("ends as late as it can before `end` without touching taken time", () => {
+    expect(latestFreeSlot([], 30, 600)).toEqual({ start: 570, end: 600 });
+    // The latest gap (570–600) is too short, so the slot goes before the 540–570 block.
+    expect(latestFreeSlot([{ start: 540, end: 570 }], 45, 600)).toEqual({ start: 495, end: 540 });
+    // Time after `end` doesn't matter, but a block running past it does.
+    expect(latestFreeSlot([{ start: 590, end: 700 }], 30, 600)).toEqual({ start: 560, end: 590 });
+  });
+
+  it("returns null when no gap is long enough", () => {
+    expect(latestFreeSlot([], 90, 60)).toBeNull();
+    expect(latestFreeSlot([{ start: 0, end: 500 }], 120, 600)).toBeNull();
+    expect(latestFreeSlot([], 0, 600)).toBeNull();
+  });
+
+  it("never overlaps taken time and always has the asked length", () => {
+    fc.assert(
+      fc.property(arbList, fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 1440 }), (taken, length, end) => {
+        const slot = latestFreeSlot(taken, length, end);
+        if (!slot) return;
+        expect(slot.end - slot.start).toBe(length);
+        expect(slot.start).toBeGreaterThanOrEqual(0);
+        expect(slot.end).toBeLessThanOrEqual(end);
+        expect(intersect([slot], taken)).toEqual([]);
       }),
     );
   });

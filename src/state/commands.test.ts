@@ -538,13 +538,38 @@ describe("running timer", () => {
     expect(useStore.getState().data.blocks[id]!.endMinute).toBe(855); // untouched
   });
 
-  it("stopTimer clears the running marker without changing the block", () => {
-    const id = startTimer()!;
-    extendRunningTimer({ day: "2026-10-21", minute: 900 });
+  /** Moves the clock as the app's tick does: the store's `now`, then the running timer. */
+  const tick = (minute: number) => {
+    useStore.setState({ now: { day: "2026-10-21", minute } });
+    extendRunningTimer({ day: "2026-10-21", minute });
+  };
+
+  it("stopping ends the block now, dropping the minutes it had reserved ahead", () => {
+    const id = startTimer()!; // 14:00–14:15
+    tick(845);
     stopTimer();
     expect(isTimerRunning()).toBe(false);
-    extendRunningTimer({ day: "2026-10-21", minute: 950 }); // no longer tracked
-    expect(useStore.getState().data.blocks[id]!.endMinute).toBe(900);
+    expect(useStore.getState().data.blocks[id]).toMatchObject({ startMinute: 840, endMinute: 845 });
+    tick(950); // no longer tracked
+    expect(useStore.getState().data.blocks[id]!.endMinute).toBe(845);
+    expect(history().at(-1)?.label).toBe("Stop timer");
+  });
+
+  it("stopping keeps a block the timer has already extended to now", () => {
+    const id = startTimer()!;
+    tick(900);
+    stopTimer();
+    expect(useStore.getState().data.blocks[id]).toMatchObject({ startMinute: 840, endMinute: 900 });
+  });
+
+  it("a timer stopped in the minute it started leaves nothing behind", () => {
+    const id = startTimer()!;
+    expect(useStore.getState().selection).toEqual({ kind: "block", id });
+    stopTimer();
+    expect(useStore.getState().data.blocks[id]).toBeUndefined();
+    expect(useStore.getState().selection).toBeNull();
+    expect(isTimerRunning()).toBe(false);
+    expect(history().at(-1)?.label).toBe("Cancel timer");
   });
 
   it("extending a timer is not an undo step", () => {

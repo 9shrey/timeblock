@@ -25,7 +25,9 @@ export interface QuestCandidate extends QuestItem {
 /**
  * Goals that could be a quest on `day`, best first: "at least" time goals with a target,
  * active that weekday, whose plan falls short. The quest is that shortfall spread over the
- * week's remaining active days, rounded up to 15 minutes and kept between 15 and 90.
+ * week's remaining active days, but never more than a steady day's share of the target, so
+ * falling behind doesn't turn quests into a catch-up grind; then rounded up to 15 minutes
+ * and kept between 15 and 90.
  */
 export function questCandidates(input: { day: LocalDate; weekDays: readonly LocalDate[]; stats: WeekStats }): QuestCandidate[] {
   const { day, weekDays, stats } = input;
@@ -36,7 +38,8 @@ export function questCandidates(input: { day: LocalDate; weekDays: readonly Loca
     const need = s.planGap ?? 0;
     if (need <= 0) continue;
     const daysLeft = weekDays.filter((d) => d >= day && isActiveDay(g.activeDays, d)).length || 1;
-    const minutes = clampQuest(Math.ceil(need / daysLeft / QUEST_STEP) * QUEST_STEP);
+    const perDay = Math.min(need / daysLeft, s.dayShare ?? Infinity);
+    const minutes = clampQuest(Math.ceil(perDay / QUEST_STEP) * QUEST_STEP);
     scored.push({ c: { goalId: g.id, minutes, need }, ratio: need / (s.target ?? need), order: g.sortOrder });
   }
   scored.sort((a, b) => b.ratio - a.ratio || b.c.need - a.c.need || a.order - b.order);
