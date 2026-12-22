@@ -21,7 +21,7 @@ const dateBan = [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules", ".planning"] },
+  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules", ".planning", ".claude"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

@@ -49,6 +49,8 @@ export interface GameView {
   streak: Streak;
   /** Every day with quests, by day. */
   days: Map<LocalDate, QuestDay>;
+  /** Logged minutes per day and goal, across all of history up to now. */
+  minutes: GoalMinutes;
 }
 
 export function gameViewOf(s: Pick<AppState, "actualArchive" | "loadedWeeks" | "data" | "now" | "settings">): GameView {
@@ -63,6 +65,7 @@ export function gameViewOf(s: Pick<AppState, "actualArchive" | "loadedWeeks" | "
     character: computeCharacter({ goals: goalList(s.data.goals), minutes, questDays: [...days.values()], today: s.now.day }),
     streak: computeStreak(days, s.now.day),
     days,
+    minutes,
   };
 }
 

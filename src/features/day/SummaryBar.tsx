@@ -13,7 +13,7 @@ function Metric({ label, minutes, hint }: { label: string; minutes: number; hint
   );
 }
 
-/** Plan · Actual · Unplanned · Skipped · Unconfirmed for one day, plus per-goal chips. */
+/** Plan and Actual for one day (plus Unplanned, Skipped and Unconfirmed when there are any), and per-goal chips. */
 export function SummaryBar({ day }: { day: LocalDate }) {
   const data = useStore((s) => s.data);
   const settings = useStore((s) => s.settings);
@@ -26,8 +26,8 @@ export function SummaryBar({ day }: { day: LocalDate }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 text-xs" aria-label="Day summary">
       <Metric label="Plan" minutes={totals.planned} />
       <Metric label="Actual" minutes={totals.actual} hint="Confirmed time only" />
-      <Metric label="Unplanned" minutes={totals.unplanned} hint="Actual time with no matching plan block" />
-      <Metric label="Skipped" minutes={totals.skipped} />
+      {totals.unplanned > 0 && <Metric label="Unplanned" minutes={totals.unplanned} hint="Actual time with no matching plan block" />}
+      {totals.skipped > 0 && <Metric label="Skipped" minutes={totals.skipped} />}
       {totals.unconfirmed > 0 && <Metric label="Unconfirmed" minutes={totals.unconfirmed} hint="Planned time that has passed but isn't confirmed yet" />}
       <span className="mx-1 h-4 w-px bg-border" />
       {chips.map((g) => (

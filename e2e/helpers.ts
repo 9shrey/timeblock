@@ -4,11 +4,17 @@ import { browser, $, $$ } from "@wdio/globals";
 
 export const DEMO_NOW = "2026-10-21T14:00"; // a Wednesday; the demo seed is built around it
 
+/** Opens the calendar and switches it to day, week or month. */
+async function openCalendar(mode: "Day" | "Week" | "Month"): Promise<void> {
+  const calendar = $('nav button[aria-label^="Calendar"]');
+  await calendar.waitForExist();
+  await calendar.click();
+  await $(`[role="radiogroup"][aria-label="Calendar view"] [aria-label="${mode}"]`).click();
+}
+
 /** The app opens on Quests; most specs work in the Day view. */
 async function openDay(): Promise<void> {
-  const day = $('nav button[aria-label="Day"]');
-  await day.waitForExist();
-  await day.click();
+  await openCalendar("Day");
   await $("[data-col-key]").waitForExist();
   // Leave keyboard focus on the page, not the nav button (Enter would click it again).
   await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -115,10 +121,11 @@ export async function summary(): Promise<string> {
   return (await $('[aria-label="Day summary"]').getText()).replace(/\s+/g, " ");
 }
 
-export async function gotoView(label: "Quests" | "Day" | "Week" | "Goals" | "Review" | "Settings"): Promise<void> {
+export async function gotoView(label: "Quests" | "Day" | "Week" | "Month" | "Goals" | "Stats" | "Settings"): Promise<void> {
   // A dialog that is still closing covers the sidebar and swallows the click.
   await $('[role="dialog"]').waitForExist({ reverse: true });
-  await $(`nav button[aria-label^="${label}"]`).click();
+  if (label === "Day" || label === "Week" || label === "Month") await openCalendar(label);
+  else await $(`nav button[aria-label^="${label}"]`).click();
   await browser.pause(300);
 }
 

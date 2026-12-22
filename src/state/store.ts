@@ -6,12 +6,20 @@ import { create } from "zustand";
 import { applyChanges, emptyState, invertChanges, stateFrom } from "@/domain/changes";
 import type { ActualInterval } from "@/domain/game/minutes";
 import { parseSettings } from "@/domain/settings";
+import type { Period } from "@/domain/stats/periods";
 import { addDays, weekShiftDays, weekStartOf } from "@/domain/time/localDate";
 import type { ChangeSet, DataState, LocalDate, Now, Repository, Settings, WeekData, WeekStartDay } from "@/domain/types";
 import { createWriteQueue, type WriteQueue } from "@/data/writeQueue";
 import { emptyHistory, popRedo, popUndo, record, type History } from "./history";
 
-export type View = "quests" | "day" | "week" | "month" | "goals" | "review" | "trends" | "settings";
+/** The calendar's three ways of showing time: one view in the nav, switched in the top bar. */
+export type CalendarView = "day" | "week" | "month";
+export type View = "quests" | CalendarView | "goals" | "stats" | "settings";
+export type { Period as StatsPeriod } from "@/domain/stats/periods";
+
+export function isCalendarView(view: View): view is CalendarView {
+  return view === "day" || view === "week" || view === "month";
+}
 export type ResolvedTheme = "light" | "dark";
 
 export type Selection = { kind: "block"; id: string } | { kind: "ghost"; planBlockId: string } | null;
@@ -38,7 +46,11 @@ export interface AppState {
   history: History;
   now: Now;
   view: View;
-  /** The day the Day view shows (and whose week the Week/Goals/Review views show). */
+  /** The calendar view the nav's Calendar button returns to. */
+  calendarView: CalendarView;
+  /** Which span the Stats view covers (around `cursor`). */
+  statsPeriod: Period;
+  /** The day the Day view shows (and whose week, month or year the other views show). */
   cursor: LocalDate;
   selection: Selection;
   budgetOpen: boolean;
@@ -69,6 +81,8 @@ export const useStore = create<AppState>(() => ({
   history: emptyHistory(),
   now: initialNow,
   view: "quests",
+  calendarView: "day",
+  statsPeriod: "week",
   cursor: initialNow.day,
   selection: null,
   budgetOpen: false,

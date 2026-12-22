@@ -63,7 +63,7 @@
     "sql.js": "^1.15.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",
-    "vite": "^8.0.16",
+    "vite": "^8.4.5",
     "vitest": "^5.0.5"
   },
   "description": "Time-block your day, record what actually happened, and track weekly goals.",
