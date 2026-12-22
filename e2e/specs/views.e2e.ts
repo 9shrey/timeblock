@@ -109,26 +109,36 @@ describe("Goals (native)", () => {
   });
 });
 
-describe("Weekly review (native)", () => {
+describe("Stats: week review (native)", () => {
   beforeEach(async () => {
     await openSeeded();
-    await gotoView("Review");
+    await gotoView("Stats");
   });
 
   it("shows statuses; confirming a day updates the numbers and the badge", async () => {
     let text = await mainText();
-    expect(text).toContain("2 days have planned blocks that aren't confirmed yet");
-    expect(text).toContain("Actual 8h 30m");
+    expect(text).toContain("2 days this week have planned blocks you haven't confirmed");
+    expect(text).toContain("logged 8h 30m");
     expect(await $$('[data-testid="status"]').map((s) => s.getText())).toEqual(["Behind", "On pace", "Watch", "In progress"]);
-    await expect($('nav button[aria-label^="Review"]')).toHaveAttribute("aria-label", "Review (2 days to review)");
+    await expect($('nav button[aria-label^="Stats"]')).toHaveAttribute("aria-label", "Stats (2 days to review)");
 
     await $$("button=Confirm as planned")[0]!.click();
     await browser.pause(300);
     text = await mainText();
-    expect(text).toContain("1 day has planned blocks");
-    expect(text).toContain("Actual 10h 30m");
-    await expect($('nav button[aria-label^="Review"]')).toHaveAttribute("aria-label", "Review (1 day to review)");
-    await snap("review");
+    expect(text).toContain("A day this week has planned blocks");
+    expect(text).toContain("logged 10h 30m");
+    await expect($('nav button[aria-label^="Stats"]')).toHaveAttribute("aria-label", "Stats (1 day to review)");
+    await snap("stats-week");
+  });
+
+  it("switches to month, year and all time", async () => {
+    for (const period of ["Month", "Year", "All time"]) {
+      await $(`[role="radiogroup"][aria-label="Stats period"] [aria-label="${period}"]`).click();
+      await browser.pause(200);
+      expect(await mainText()).toContain("Time logged");
+    }
+    expect(await mainText()).toContain("Records");
+    await snap("stats-all");
   });
 
   it("last week shows met / missed / over", async () => {
@@ -140,7 +150,7 @@ describe("Weekly review (native)", () => {
     await $('textarea[aria-label="Reflection"]').setValue("Mornings work best.");
     await browser.pause(400);
     await browser.url("tauri://localhost/?now=2026-10-21T14:00");
-    await gotoView("Review");
+    await gotoView("Stats");
     await expect($('textarea[aria-label="Reflection"]')).toHaveValue("Mornings work best.");
   });
 });
@@ -163,7 +173,7 @@ describe("Settings (native)", () => {
     await $('[role="option"]*=Sunday').click();
     await browser.pause(800);
     await gotoView("Goals");
-    expect(await mainText()).toContain("from 18 Oct 2026");
+    await expect($("header h1")).toHaveText(expect.stringContaining("18 – 24 Oct 2026"));
     const outcomes = await $$('[role="checkbox"]').map((c) => c.getAttribute("aria-label"));
     expect(outcomes).toEqual([
       "Done: Write related-work section",

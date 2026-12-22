@@ -20,12 +20,11 @@ import { goToday } from "./TopBar";
 
 const VIEWS: { view: View; label: string; key: string }[] = [
   { view: "quests", label: "Quests", key: "q" },
-  { view: "day", label: "Day", key: "d" },
-  { view: "week", label: "Week", key: "w" },
-  { view: "month", label: "Month", key: "m" },
+  { view: "day", label: "Calendar: day", key: "d" },
+  { view: "week", label: "Calendar: week", key: "w" },
+  { view: "month", label: "Calendar: month", key: "m" },
   { view: "goals", label: "Goals", key: "g" },
-  { view: "review", label: "Review", key: "r" },
-  { view: "trends", label: "Trends", key: "i" },
+  { view: "stats", label: "Stats", key: "s" },
   { view: "settings", label: "Settings", key: "," },
 ];
 

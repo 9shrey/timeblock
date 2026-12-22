@@ -3,7 +3,7 @@ import { Archive, ArrowRightToLine, GripVertical, Pencil, Plus } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { carryableCount } from "@/domain/goals/checklist";
 import { effectiveTarget } from "@/domain/goals/targets";
-import { addDays, formatDateLong, weekNumber, weekDays } from "@/domain/time/localDate";
+import { addDays, formatDateLong, weekDays } from "@/domain/time/localDate";
 import type { GoalStats } from "@/domain/stats/stats";
 import type { Goal } from "@/domain/types";
 import { carryOverItems, reorderGoals } from "@/state/goalCommands";
@@ -43,9 +43,18 @@ function GoalRow({
   const items = checklistList(data.checklistItems).filter((c) => c.goalId === goal.id && c.weekStart === weekStart);
   const hint = goal.kind === "min" ? dailyPaceHint(target.minutes, goal.activeDays) : null;
   return (
-    <section className={cn("rounded-lg border p-3", dragOver && "border-primary")} aria-label={goal.name} {...dropZoneProps}>
+    <section
+      className={cn("group/goal border-b py-4 last:border-b-0", dragOver && "rounded-md bg-accent/50")}
+      aria-label={goal.name}
+      {...dropZoneProps}
+    >
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" aria-label={`Reorder ${goal.name}`} className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground" {...dragHandleProps}>
+        <button
+          type="button"
+          aria-label={`Reorder ${goal.name}`}
+          className="-ml-6 cursor-grab text-muted-foreground/50 opacity-0 group-hover/goal:opacity-100 hover:text-muted-foreground focus-visible:opacity-100"
+          {...dragHandleProps}
+        >
           <GripVertical className="size-4" />
         </button>
         <button type="button" onClick={onEdit} className="flex items-center gap-2 font-medium hover:underline">
@@ -69,13 +78,13 @@ function GoalRow({
         />
       </div>
       {stats && (
-        <p className="mt-1.5 pl-6 text-xs text-muted-foreground">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           {progressText(stats)}
           {unconfirmedText(stats) && ` · ${unconfirmedText(stats)}`}
           {hint && ` · ${hint}`}
         </p>
       )}
-      <div className="mt-2 pl-5">
+      <div className="mt-2 -ml-1">
         <Checklist goalId={goal.id} weekStart={weekStart} items={items} />
       </div>
     </section>
@@ -115,13 +124,11 @@ export function GoalsView() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-        <header className="flex flex-wrap items-center gap-2">
+      <div className="mx-auto flex max-w-3xl flex-col gap-2 px-8 pt-8 pb-16">
+        <header className="mb-2 flex flex-wrap items-center gap-2">
           <div>
-            <h2 className="text-lg font-semibold">Goals</h2>
-            <p className="text-sm text-muted-foreground">
-              Week {weekNumber(weekStart)} · from {formatDateLong(weekStart)}. A target you change here applies from this week on.
-            </p>
+            <h2 className="text-2xl font-semibold tracking-tight">Goals</h2>
+            <p className="text-sm text-muted-foreground">A target you change applies from this week on.</p>
           </div>
           <div className="flex-1" />
           {carryable > 0 && (
@@ -146,9 +153,10 @@ export function GoalsView() {
             No goals yet. Create one with a weekly target, outcomes, or both, then tag blocks with it (keys 1–9 on a selected block).
           </div>
         )}
-        {active.map((g) => (
-          <div key={g.id}>
+        <div>
+          {active.map((g) => (
             <GoalRow
+              key={g.id}
               goal={g}
               stats={byGoal.get(g.id)}
               weekStart={weekStart}
@@ -157,8 +165,8 @@ export function GoalsView() {
               dropZoneProps={dropZoneProps(g.id)}
               dragOver={isDragOver(g.id)}
             />
-          </div>
-        ))}
+          ))}
+        </div>
 
         {archived.length > 0 && (
           <div>

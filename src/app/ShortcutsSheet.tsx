@@ -5,9 +5,10 @@ const GROUPS: { title: string; rows: { keys: string; label: string }[] }[] = [
   {
     title: "Navigate",
     rows: [
-      { keys: "[ / ]", label: "Previous / next day or week" },
+      { keys: "[ / ]", label: "Previous / next day, week, month or year" },
       { keys: "t", label: "Go to today" },
-      { keys: "q / d / w / m / g / r / i / ,", label: "Quests / Day / Week / Month / Goals / Review / Trends view / Settings" },
+      { keys: "q / c / g / s / ,", label: "Quests / Calendar / Goals / Stats / Settings" },
+      { keys: "d / w / m", label: "Calendar by day / week / month" },
       { keys: "Ctrl+K", label: "Command palette" },
       { keys: "?", label: "This sheet" },
     ],

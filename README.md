@@ -36,10 +36,9 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 | ⚔️ **Quests** | The home view. Up to three small daily quests for the goals your plan doesn't cover, cleared in one click or with a timer. Logged time earns XP, levels a stat per goal (Gym → Strength, Read → Wisdom) and keeps a streak with freezes. A morning and evening check-in reach you from the tray. |
 | 🗓️ **Plan \| Actual day view** | Drag to create, move and resize blocks. `Shift` snaps to 5 minutes, `Ctrl` copies. Overlapping blocks sit side by side. |
 | 👻 **Ghosts** | Every plan block shows up dashed in the Actual lane until you confirm it (`a`) or skip it (`s`). Drag a ghost to log it at a different time. *Confirm rest of day* (`Shift+A`) logs every past ghost around whatever you already logged. Unconfirmed time never counts as actual, so your numbers stay honest. |
-| 📅 **Week view** | Plan \| Actual split for past days; drag blocks across days. |
+| 📅 **Calendar** | One tab, three views: Day, Week (Plan \| Actual split for past days; drag blocks across days) and Month. |
 | 🎯 **Goals** | Weekly targets, either *at least* (Thesis ≥ 15 h) or *at most* (Social ≤ 3 h), measured by time or by tasks done. Targets carry forward until you change them; past weeks never change. Each goal has a weekly outcome checklist with carry-over. |
-| 📊 **Budget and review** | A week budget panel (`Ctrl+B`) and a weekly review: target vs plan vs actual, status per goal, outcomes and a reflection note. |
-| 📈 **Trends** | Planned vs actual per goal over 4, 12 or 26 weeks, streaks, and plan-accuracy stats (`i`). |
+| 📊 **Stats** | Time logged, XP, quests and active days for a week, month, year or all time, time per goal, and records (`s`). The week view doubles as the weekly review: status per goal and a reflection note. A week budget panel sits beside the calendar (`Ctrl+B`). |
 | 🛟 **Safe by default** | Undo/redo for everything, command palette (`Ctrl+K`), daily automatic backups, JSON export/import. |
 
 <details>
@@ -68,7 +67,8 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 
 | Keys | Action |
 |---|---|
-| `q` `d` `w` `g` `r` `i` | Quests, Day, Week, Goals, Review, Trends |
+| `q` `c` `g` `s` | Quests, Calendar, Goals, Stats |
+| `d` `w` `m` | Calendar by day, week, month |
 | `t`, `[`, `]` | Today, previous, next |
 | `Ctrl+K` | Command palette |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |

@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Stats (`s`)**: time logged, XP, quests cleared and active days for a week, a month, a year,
+  or all time, with a bar chart of time per day (or week, or month) that lists the goals behind
+  each bar on hover, and time per goal. Months, years and all time also show how many finished
+  weeks met each goal's target; all time adds records (streak, best day, best week, start date).
+
+### Changed
+- **Fewer tabs.** Day, Week and Month are now one **Calendar** tab (`c`), switched with a
+  Day | Week | Month control in the top bar (`d`, `w`, `m` still work). Review and Trends are
+  gone as tabs: the weekly review (unconfirmed days, notes on the week, carrying outcomes over,
+  rescheduling skipped blocks) is the Week view of Stats, which also carries the badge.
+- Calendar extras (select blocks, copy last week's plan, week budget panel) moved into a `⋯`
+  menu; an empty day's four copy buttons are one **Fill plan** menu. The day summary only shows
+  Unplanned and Skipped when there are any.
+- Goals and Quests are simpler lists, without boxed cards or repeated dates.
+
+### Removed
+- The Trends tab's per-goal trend charts and year heatmap, and the Review tab's biggest-gaps
+  list.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added

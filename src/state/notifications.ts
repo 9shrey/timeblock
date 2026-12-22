@@ -85,8 +85,8 @@ export function wireNotificationClicks(platform: Platform): Promise<() => void> 
     const action = pendingActions.get(id);
     if (!action) return;
     const now = useStore.getState().now;
-    const view = action === "openDay" ? "day" : action === "openReview" ? "review" : "quests";
-    useStore.setState({ view, cursor: now.day, selection: null });
+    if (action === "openReview") useStore.setState({ view: "stats", statsPeriod: "week", cursor: now.day, selection: null });
+    else useStore.setState({ view: action === "openDay" ? "day" : "quests", cursor: now.day, selection: null });
     void platform.showWindow();
   });
 }

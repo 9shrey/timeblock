@@ -22,7 +22,8 @@ import { closeEditor, openEditor, openQuickAdd, setCommandPaletteOpen, setShortc
 import type { ItemRef } from "@/features/timeline/dragMachine";
 import { goToday, stepCursor } from "./TopBar";
 
-const VIEW_KEYS: Record<string, View> = { q: "quests", d: "day", w: "week", m: "month", g: "goals", r: "review", i: "trends", ",": "settings" };
+/** `c` reopens the calendar in its last view; `r` and `i` are the old Review and Trends keys. */
+const VIEW_KEYS: Record<string, View | "calendar"> = { q: "quests", c: "calendar", d: "day", w: "week", m: "month", g: "goals", s: "stats", r: "stats", i: "stats", ",": "settings" };
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -154,8 +155,9 @@ export function handleKey(e: KeyboardEvent): boolean {
     openQuickAdd(s.cursor, "plan");
     return true;
   }
-  if (VIEW_KEYS[key]) {
-    useStore.setState({ view: VIEW_KEYS[key], selection: null });
+  const target = VIEW_KEYS[key];
+  if (target) {
+    useStore.setState((st) => ({ view: target === "calendar" ? st.calendarView : target, selection: null }));
     return true;
   }
   if (key === "t") {

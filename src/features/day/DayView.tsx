@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { CheckCheck, CirclePlay, CircleStop, Lock, LockOpen } from "lucide-react";
+import { CheckCheck, ChevronDown, CirclePlay, CircleStop, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isActualReadOnly } from "@/domain/blocks/reconcile";
 import { addDays, weekdayLong, weekStartOf } from "@/domain/time/localDate";
@@ -42,20 +43,19 @@ function PlanHeader({ col }: { col: ColumnSpec }) {
       )}
       <div className="flex-1" />
       {!hasPlan && !col.locked && (
-        <>
-          <Button variant="outline" size="xs" onClick={() => copyPlanFrom(addDays(col.day, -1), col.day)}>
-            Copy yesterday's plan
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => copyPlanFrom(lastWeek, col.day)}>
-            Copy last {weekdayLong(lastWeek)}'s
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => copyWeekPlan(addDays(weekStart, -7), weekStart)}>
-            Copy last week's plan
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => openTemplateDialog({ kind: "apply", scope: "day", day: col.day })}>
-            Apply template…
-          </Button>
-        </>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="xs">
+              Fill plan <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => copyPlanFrom(addDays(col.day, -1), col.day)}>Copy yesterday's plan</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => copyPlanFrom(lastWeek, col.day)}>Copy last {weekdayLong(lastWeek)}'s plan</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => copyWeekPlan(addDays(weekStart, -7), weekStart)}>Copy last week's plan</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openTemplateDialog({ kind: "apply", scope: "day", day: col.day })}>Apply a template…</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
   );

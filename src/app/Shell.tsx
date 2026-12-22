@@ -4,9 +4,8 @@ import { weekStartOf } from "@/domain/time/localDate";
 import { DayView } from "@/features/day/DayView";
 import { BudgetPanel } from "@/features/goals/BudgetPanel";
 import { GoalsView } from "@/features/goals/GoalsView";
-import { ReviewView } from "@/features/review/ReviewView";
 import { SettingsView } from "@/features/settings/SettingsView";
-import { TrendsView } from "@/features/trends/TrendsView";
+import { StatsView } from "@/features/stats/StatsView";
 import { QuickAddDialog } from "@/features/timeline/QuickAddDialog";
 import { TemplateDialog } from "@/features/timeline/TemplateDialog";
 import { MonthView } from "@/features/month/MonthView";
@@ -14,7 +13,7 @@ import { GameEvents } from "@/features/quests/celebration";
 import { QuestsView } from "@/features/quests/QuestsView";
 import { WeekView } from "@/features/week/WeekView";
 import { materializeRoutines } from "@/state/routineCommands";
-import { ensureWeeksAround, useStore } from "@/state/store";
+import { ensureWeeksAround, isCalendarView, useStore } from "@/state/store";
 import { closeEditor, useUi } from "@/state/ui";
 import { CommandPalette } from "./CommandPalette";
 import { IS_DEMO } from "./demo";
@@ -39,7 +38,7 @@ export function Shell() {
     useUi.setState({ menu: null, multiSelected: [], ...(view === "day" || view === "week" ? {} : { selectMode: false }) });
   }, [view, cursor]);
   useEffect(() => {
-    useStore.setState({ selection: null });
+    useStore.setState({ selection: null, ...(isCalendarView(view) ? { calendarView: view } : {}) });
   }, [view]);
 
   // Keep the viewed week and its neighbours loaded.
@@ -79,12 +78,11 @@ export function Shell() {
           {view === "week" && <WeekView />}
           {view === "month" && <MonthView />}
           {view === "goals" && <GoalsView />}
-          {view === "review" && <ReviewView />}
-          {view === "trends" && <TrendsView />}
+          {view === "stats" && <StatsView />}
           {view === "settings" && <SettingsView />}
         </main>
       </div>
-      {budgetOpen && <BudgetPanel />}
+      {budgetOpen && isCalendarView(view) && <BudgetPanel />}
       <TemplateDialog />
       <QuickAddDialog />
       <SelectionBar />
