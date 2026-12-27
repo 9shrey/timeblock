@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRight, CalendarDays, CheckCheck, Download, LayoutTemplate, Target } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCheck, Download, LayoutTemplate, Play, Target } from "lucide-react";
+import { toast } from "sonner";
 import {
   CommandDialog,
   CommandEmpty,
@@ -9,11 +10,13 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { isLocalDate } from "@/domain/time/localDate";
-import { confirmRestOfDay, setGoal } from "@/state/commands";
+import { readCommand, type TypedCommand } from "@/domain/command";
+import { formatDayLabel, formatDuration } from "@/domain/time/localDate";
+import { confirmRestOfDay, runningGoalId, setGoal, undo } from "@/state/commands";
+import { logQuest, toggleQuestTimer } from "@/state/gameCommands";
 import { exportJson } from "@/state/dataCommands";
 import { useGoals, useTemplates } from "@/state/selectors";
-import { useStore, type View } from "@/state/store";
+import { isCalendarView, useStore, type View } from "@/state/store";
 import { applyTemplateToDay, applyTemplateToWeek } from "@/state/templateCommands";
 import { setCommandPaletteOpen, useUi } from "@/state/ui";
 import { goToday } from "./TopBar";
@@ -31,7 +34,9 @@ const VIEWS: { view: View; label: string; key: string }[] = [
 
 /**
  * Ctrl+K command palette: switch view, go to today or a date, apply a template, confirm the
- * rest of the day, switch the selected block's goal, or export. Built on cmdk, inside the shared Dialog.
+ * rest of the day, switch the selected block's goal, or export. Plain words work too: "gym 45"
+ * logs 45 minutes on Gym, "start gym" starts a timer, "14 mar" goes to that day.
+ * Built on cmdk, inside the shared Dialog.
  *
  * Filters itself (`shouldFilter={false}` on the Command root): the "Go to date" item only
  * exists once `search` parses as a date, and cmdk's own filter — which scores items via a
@@ -50,6 +55,8 @@ export function CommandPalette() {
   const sel = selection;
   const q = search.trim().toLowerCase();
   const matches = (label: string) => q === "" || label.toLowerCase().includes(q);
+  const nowDay = useStore((s) => s.now.day);
+  const typed = readCommand(search, goals.filter((g) => !g.archivedOn), nowDay);
 
   const run = (fn: () => void) => {
     fn();
@@ -64,7 +71,7 @@ export function CommandPalette() {
   const showExport = matches("export json");
   const showNoGoal = matches("no goal");
   const anyMatch =
-    isLocalDate(search) || showToday || matchingViews.length > 0 || showConfirm || matchingTemplates.length > 0 || (!!sel && (matchingGoals.length > 0 || showNoGoal)) || showExport;
+    typed.length > 0 || showToday || matchingViews.length > 0 || showConfirm || matchingTemplates.length > 0 || (!!sel && (matchingGoals.length > 0 || showNoGoal)) || showExport;
 
   return (
     <CommandDialog
@@ -77,14 +84,17 @@ export function CommandPalette() {
       description="Jump to a date, apply a template, or run a command."
       shouldFilter={false}
     >
-      <CommandInput value={search} onValueChange={setSearch} placeholder="Type a date (YYYY-MM-DD) or search commands…" />
+      <CommandInput value={search} onValueChange={setSearch} placeholder='Search, or type "gym 45", "start gym" or "14 mar"' />
       <CommandList>
         {!anyMatch && <CommandEmpty>No matching command.</CommandEmpty>}
-        {isLocalDate(search) && (
-          <CommandGroup heading="Go to date">
-            <CommandItem onSelect={() => run(() => useStore.setState({ cursor: search, selection: null }))}>
-              <CalendarDays /> Go to {search}
-            </CommandItem>
+        {typed.length > 0 && (
+          <CommandGroup heading="Do">
+            {typed.map((c) => (
+              <CommandItem key={commandKey(c)} value={commandKey(c)} onSelect={() => run(() => runTyped(c))}>
+                {c.kind === "date" ? <CalendarDays /> : c.kind === "start" ? <Play /> : <span className="size-2.5 rounded-full" style={{ background: c.goal.color }} />}
+                {commandLabel(c)}
+              </CommandItem>
+            ))}
           </CommandGroup>
         )}
         {(showToday || matchingViews.length > 0) && (
@@ -148,4 +158,23 @@ export function CommandPalette() {
       </CommandList>
     </CommandDialog>
   );
+}
+
+const commandKey = (c: TypedCommand) => (c.kind === "date" ? `date:${c.day}` : `${c.kind}:${c.goal.id}`);
+
+function commandLabel(c: TypedCommand): string {
+  if (c.kind === "date") return `Go to ${formatDayLabel(c.day)} ${c.day.slice(0, 4)}`;
+  if (c.kind === "start") return `Start a timer on ${c.goal.name}`;
+  return `Log ${formatDuration(c.minutes)} on ${c.goal.name}`;
+}
+
+function runTyped(c: TypedCommand): void {
+  if (c.kind === "date") {
+    useStore.setState((s) => ({ cursor: c.day, selection: null, view: isCalendarView(s.view) ? s.view : "day" }));
+  } else if (c.kind === "start") {
+    if (runningGoalId() !== c.goal.id) toggleQuestTimer(c.goal.id);
+    toast(`Timer running on ${c.goal.name}`);
+  } else if (logQuest(c.goal.id, c.minutes)) {
+    toast(`Logged ${formatDuration(c.minutes)} of ${c.goal.name}`, { action: { label: "Undo", onClick: undo } });
+  }
 }

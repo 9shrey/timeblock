@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { radioArrows } from "@/lib/radioArrows";
 import { periodRange, stepPeriod, type Period } from "@/domain/stats/periods";
 import { addDays, addMonths, formatDateLong, formatDateRange, formatMonthLong, weekdayLong, weekNumber, weekStartOf } from "@/domain/time/localDate";
 import { copyWeekPlan, redo, setSelectMode, undo } from "@/state/commands";
@@ -54,7 +55,7 @@ function IconButton({ label, shortcut, onClick, disabled, children }: { label: s
 /** A row of mutually exclusive options that reads as one control (Day | Week | Month). */
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string; shortcut?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5" onKeyDown={radioArrows}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -62,6 +63,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           role="radio"
           aria-label={o.label}
           aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           title={o.shortcut ? `${o.label} (${o.shortcut})` : undefined}
           onClick={() => onChange(o.value)}
           className={cn(

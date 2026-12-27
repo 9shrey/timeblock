@@ -336,6 +336,16 @@ describe("keyboard shortcuts", () => {
     press("t");
     expect(useStore.getState().cursor).toBe("2026-10-21");
   });
+
+  it("y opens the year, and [ ] step a whole year", () => {
+    press("y");
+    expect(useStore.getState().view).toBe("year");
+    press("[");
+    expect(useStore.getState().cursor).toBe("2025-10-21");
+    press("]");
+    press("]");
+    expect(useStore.getState().cursor).toBe("2027-10-21");
+  });
 });
 
 describe("import", () => {

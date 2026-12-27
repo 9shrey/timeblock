@@ -43,21 +43,29 @@ const GROUPS: { title: string; rows: { keys: string; label: string }[] }[] = [
       { keys: "Esc", label: "Close popover, or clear selection" },
     ],
   },
+  {
+    title: "Year view",
+    rows: [
+      { keys: "← → ↑ ↓", label: "Move between days" },
+      { keys: "⏎", label: "Write the day's line" },
+      { keys: "Esc", label: "Leave the line as it was" },
+    ],
+  },
 ];
 
 export function ShortcutsSheet() {
   const open = useUi((s) => s.shortcutsOpen);
   return (
     <Dialog open={open} onOpenChange={setShortcutsOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Shortcuts are ignored while typing in a field.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           {GROUPS.map((group) => (
             <div key={group.title}>
-              <h3 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group.title}</h3>
+              <h3 className="mb-1 text-xs font-medium text-muted-foreground">{group.title}</h3>
               <dl className="grid gap-1">
                 {group.rows.map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-4 text-sm">

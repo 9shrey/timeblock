@@ -62,7 +62,7 @@ function DayHeader({ day, amounts, unconfirmed, isToday, isPast, locked }: { day
         P {formatDuration(planned)}
         {(isPast || isToday) && ` · A ${formatDuration(actual)}`}
       </div>
-      <div className="flex text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+      <div className="flex text-[10px] font-medium text-muted-foreground">
         {isPast || isToday ? (
           <>
             <span className="flex-1 px-2">Plan</span>

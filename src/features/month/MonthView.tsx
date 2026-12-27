@@ -40,8 +40,9 @@ export function MonthView() {
     for (const w of weeks) Object.assign(byDay, statsFor(data, w, w[0]!, now).byDay);
     const set = new Set(weeks.flat());
     const blocksByDay = new Map<LocalDate, Block[]>();
+    // Days gone by show what was logged; today and later show the plan.
     for (const b of allBlocks(data.blocks)) {
-      if (b.layer !== "plan" || !set.has(b.day)) continue;
+      if (!set.has(b.day) || b.layer !== (b.day < now.day ? "actual" : "plan")) continue;
       const list = blocksByDay.get(b.day) ?? [];
       list.push(b);
       blocksByDay.set(b.day, list);
@@ -52,7 +53,7 @@ export function MonthView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="grid shrink-0 grid-cols-7 border-b text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+      <div className="grid shrink-0 grid-cols-7 border-b text-[10px] font-medium text-muted-foreground">
         {weeks[0]!.map((d) => (
           <div key={d} className="px-2 py-1">
             {weekdayShort(d)}
@@ -67,11 +68,16 @@ export function MonthView() {
               const isToday = day === now.day;
               const list = blocksByDay.get(day) ?? [];
               const amounts = byDay[day];
+              const past = day < now.day;
+              const total = past ? (amounts?.actual ?? 0) : (amounts?.planned ?? 0);
+              const highlight = data.highlights[day];
+              const highlightGoal = highlight?.goalId ? data.goals[highlight.goalId] : undefined;
+              const chips = highlight ? MAX_CHIPS - 1 : MAX_CHIPS;
               return (
                 <button
                   key={day}
                   type="button"
-                  aria-label={`Open ${day} in Day view`}
+                  aria-label={`Open ${day} in Day view${highlight ? `: ${highlight.text}` : ""}`}
                   onClick={() => useStore.setState({ view: "day", cursor: day, selection: null })}
                   className={cn(
                     "flex min-w-0 flex-col gap-0.5 overflow-hidden border-l px-1.5 py-1 text-left first:border-l-0 hover:bg-accent/50",
@@ -79,7 +85,13 @@ export function MonthView() {
                   )}
                 >
                   <span className={cn("text-xs", isToday && "w-fit rounded-full bg-primary px-1.5 font-semibold text-primary-foreground")}>{parseLocalDate(day).d}</span>
-                  {list.slice(0, MAX_CHIPS).map((b) => {
+                  {highlight && (
+                    <span className="line-clamp-2 text-xs leading-tight font-medium text-foreground" title={highlight.text}>
+                      {highlightGoal && <span aria-hidden className="mr-1 inline-block size-1.5 -translate-y-px rounded-full align-middle" style={{ background: highlightGoal.color }} />}
+                      {highlight.text}
+                    </span>
+                  )}
+                  {list.slice(0, chips).map((b) => {
                     const goal = b.goalId ? data.goals[b.goalId] : undefined;
                     return (
                       <span key={b.id} className="flex min-w-0 items-center gap-1 text-[11px] leading-tight">
@@ -88,11 +100,13 @@ export function MonthView() {
                       </span>
                     );
                   })}
-                  {list.length > MAX_CHIPS && <span className="text-[10px] text-muted-foreground">+{list.length - MAX_CHIPS} more</span>}
-                  <span className="mt-auto truncate text-[10px] tabular-nums text-muted-foreground">
-                    {amounts && amounts.planned > 0 ? `P ${formatDuration(amounts.planned)}` : ""}
-                    {amounts && amounts.actual > 0 ? ` · A ${formatDuration(amounts.actual)}` : ""}
-                  </span>
+                  {list.length > chips && <span className="text-[10px] text-muted-foreground">+{list.length - chips} more</span>}
+                  {total > 0 && (
+                    <span className="mt-auto truncate text-[10px] tabular-nums text-muted-foreground" title={`${formatDuration(total)} ${past ? "logged" : "planned"}`}>
+                      {formatDuration(total)}
+                      <span className="sr-only"> {past ? "logged" : "planned"}</span>
+                    </span>
+                  )}
                 </button>
               );
             })}

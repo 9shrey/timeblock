@@ -24,7 +24,7 @@ function PlanHeader({ col }: { col: ColumnSpec }) {
   const weekStart = weekStartOf(col.day, weekStartDay);
   return (
     <div className="flex h-9 items-center gap-1 px-2 text-xs">
-      <span className="font-semibold tracking-wide text-muted-foreground uppercase">Plan</span>
+      <span className="font-medium text-muted-foreground">Plan</span>
       {isPast && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -69,7 +69,7 @@ function ActualHeader({ col }: { col: ColumnSpec }) {
   const runningHere = isToday && !!runningBlock && runningBlock.day === col.day;
   return (
     <div className="flex h-9 items-center gap-1 px-2 text-xs">
-      <span className="font-semibold tracking-wide text-muted-foreground uppercase">Actual</span>
+      <span className="font-medium text-muted-foreground">Actual</span>
       {col.readOnly && <span className="text-muted-foreground">· future</span>}
       <div className="flex-1" />
       {isToday && (
