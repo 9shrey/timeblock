@@ -5,6 +5,7 @@
 import { del, put } from "./changes";
 import type { IcsEvent } from "./ics/parse";
 import { addDays, addMonths, diffDays, formatDateLong, formatDayMonth, formatDuration, parseLocalDate } from "./time/localDate";
+import { parseLeadingDay } from "./time/parseDay";
 import type { Block, ChangeSet, Env, Goal, Highlight, LocalDate, Now } from "./types";
 
 /** In characters, as the database counts them. */
@@ -93,6 +94,8 @@ function stride(n: number): number {
 export interface Suggestion {
   text: string;
   goalId: string | null;
+  /** How long it took ("2h 30m"), "All day", or empty for the day's goal time. */
+  detail: string;
 }
 
 export interface SuggestInput {
@@ -141,7 +144,7 @@ export function suggestHighlights({ day, now, goals, blocks, events }: SuggestIn
   const often = (title: string) => daysWith.get(title.toLowerCase())!.size;
   const out: Suggestion[] = [...byTitle.values()]
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || often(a.title) - often(b.title) || b.end - b.start - (a.end - a.start) || a.start - b.start)
-    .map(({ title, goalId }) => ({ text: title, goalId }));
+    .map(({ title, goalId, allDay, start, end }) => ({ text: title, goalId, detail: allDay ? "All day" : formatDuration(end - start) }));
 
   const perGoal = new Map<string, number>();
   for (const b of blocks) {
@@ -150,7 +153,40 @@ export function suggestHighlights({ day, now, goals, blocks, events }: SuggestIn
     }
   }
   const [goalId, minutes] = [...perGoal].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
-  const time = goals[goalId] && minutes >= NOTABLE_MINUTES ? [{ text: `${formatDuration(minutes)} of ${goals[goalId].name}`, goalId }] : [];
+  const time = goals[goalId] && minutes >= NOTABLE_MINUTES ? [{ text: `${formatDuration(minutes)} of ${goals[goalId].name}`, goalId, detail: "" }] : [];
 
   return [...out.slice(0, MAX_SUGGESTIONS - time.length), ...time];
+}
+
+// --- the year's entry line -----------------------------------------------------------------
+
+export type Entry =
+  | { kind: "empty" }
+  /** Text that doesn't start with a date. */
+  | { kind: "no-date" }
+  | { kind: "future"; day: LocalDate }
+  /** A date with nothing after it yet. */
+  | { kind: "no-text"; day: LocalDate }
+  /** Ready to save; `replaces` is the line the day has now, if it would change. */
+  | { kind: "ready"; day: LocalDate; text: string; replaces: string | null };
+
+/**
+ * Reads a line like "14 mar moved into the new flat". A date without a year is in `year`
+ * (the one on screen). Days after `today` are refused: a highlight is something that happened.
+ */
+export function readEntry(input: string, today: LocalDate, year: number, highlights: Readonly<Record<LocalDate, Highlight>>): Entry {
+  if (!input.trim()) return { kind: "empty" };
+  const lead = parseLeadingDay(input, today, year);
+  if (!lead) return { kind: "no-date" };
+  if (lead.day > today) return { kind: "future", day: lead.day };
+  const text = cleanHighlight(lead.rest);
+  if (!text) return { kind: "no-text", day: lead.day };
+  const existing = highlights[lead.day]?.text;
+  return { kind: "ready", day: lead.day, text, replaces: existing && existing !== text ? existing : null };
+}
+
+/** How many of `year`'s days have a highlight. */
+export function countInYear(highlights: Readonly<Record<LocalDate, Highlight>>, year: number): number {
+  const prefix = `${year}-`;
+  return Object.keys(highlights).filter((d) => d.startsWith(prefix)).length;
 }

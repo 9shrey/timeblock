@@ -23,6 +23,7 @@ const VIEWS: { view: View; label: string; key: string }[] = [
   { view: "day", label: "Calendar: day", key: "d" },
   { view: "week", label: "Calendar: week", key: "w" },
   { view: "month", label: "Calendar: month", key: "m" },
+  { view: "year", label: "Calendar: year", key: "y" },
   { view: "goals", label: "Goals", key: "g" },
   { view: "stats", label: "Stats", key: "s" },
   { view: "settings", label: "Settings", key: "," },

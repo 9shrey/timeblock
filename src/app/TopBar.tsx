@@ -25,8 +25,8 @@ export function stepCursor(direction: -1 | 1): void {
   const next =
     view === "stats"
       ? stepPeriod(statsPeriod, cursor, direction)
-      : view === "month"
-        ? addMonths(cursor, direction)
+      : view === "month" || view === "year"
+        ? addMonths(cursor, direction * (view === "year" ? 12 : 1))
         : addDays(cursor, direction * (view === "day" ? 1 : 7));
   useStore.setState({ cursor: next, selection: null });
 }
@@ -80,6 +80,7 @@ const CALENDAR_VIEWS: { value: CalendarView; label: string; shortcut: string }[]
   { value: "day", label: "Day", shortcut: "D" },
   { value: "week", label: "Week", shortcut: "W" },
   { value: "month", label: "Month", shortcut: "M" },
+  { value: "year", label: "Year", shortcut: "Y" },
 ];
 
 const PERIODS: { value: Period; label: string }[] = [
@@ -187,8 +188,14 @@ export function TopBar() {
       {isCalendarView(view) && (
         <>
           <Stepper unit={view} />
-          <Title sub={view === "month" ? undefined : `W${week}`}>
-            {view === "day" ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}` : view === "month" ? formatMonthLong(cursor) : formatDateRange(weekStart, addDays(weekStart, 6))}
+          <Title sub={view === "day" || view === "week" ? `W${week}` : undefined}>
+            {view === "day"
+              ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}`
+              : view === "month"
+                ? formatMonthLong(cursor)
+                : view === "year"
+                  ? cursor.slice(0, 4)
+                  : formatDateRange(weekStart, addDays(weekStart, 6))}
           </Title>
           <div className="flex-1" />
           <Segmented label="Calendar view" value={view} options={CALENDAR_VIEWS} onChange={(v) => useStore.setState({ view: v, selection: null })} />
@@ -211,7 +218,7 @@ export function TopBar() {
       <IconButton label="Redo" shortcut="Ctrl+Shift+Z" onClick={redo} disabled={!canRedo}>
         <Redo2 />
       </IconButton>
-      {isCalendarView(view) && <CalendarMenu view={view} />}
+      {isCalendarView(view) && view !== "year" && <CalendarMenu view={view} />}
     </header>
   );
 }

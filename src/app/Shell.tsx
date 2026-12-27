@@ -12,6 +12,7 @@ import { MonthView } from "@/features/month/MonthView";
 import { GameEvents } from "@/features/quests/celebration";
 import { QuestsView } from "@/features/quests/QuestsView";
 import { WeekView } from "@/features/week/WeekView";
+import { YearView } from "@/features/year/YearView";
 import { materializeRoutines } from "@/state/routineCommands";
 import { ensureWeeksAround, isCalendarView, useStore } from "@/state/store";
 import { closeEditor, useUi } from "@/state/ui";
@@ -77,12 +78,13 @@ export function Shell() {
           {view === "day" && <DayView />}
           {view === "week" && <WeekView />}
           {view === "month" && <MonthView />}
+          {view === "year" && <YearView />}
           {view === "goals" && <GoalsView />}
           {view === "stats" && <StatsView />}
           {view === "settings" && <SettingsView />}
         </main>
       </div>
-      {budgetOpen && isCalendarView(view) && <BudgetPanel />}
+      {budgetOpen && isCalendarView(view) && view !== "year" && <BudgetPanel />}
       <TemplateDialog />
       <QuickAddDialog />
       <SelectionBar />

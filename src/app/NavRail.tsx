@@ -16,7 +16,7 @@ function useUnconfirmedDays(): number {
   }, [data, now, settings]);
 }
 
-/** Opens the calendar in the view (day, week or month) it was last left in. */
+/** Opens the calendar in the view (day, week, month or year) it was last left in. */
 export function openCalendar(): void {
   useStore.setState((s) => ({ view: s.calendarView, selection: null }));
 }
@@ -68,13 +68,13 @@ function RailButton({
   );
 }
 
-function ViewButton({ view, ...rest }: { view: Exclude<View, "day" | "week" | "month">; label: string; icon: LucideIcon; shortcut: string; badge?: number; badgeLabel?: string }) {
+function ViewButton({ view, ...rest }: { view: Exclude<View, "day" | "week" | "month" | "year">; label: string; icon: LucideIcon; shortcut: string; badge?: number; badgeLabel?: string }) {
   const active = useStore((s) => s.view === view);
   return <RailButton {...rest} active={active} onClick={() => useStore.setState({ view, selection: null })} />;
 }
 
 /**
- * The app's places: today's quests, the calendar (day, week and month are ways of viewing
+ * The app's places: today's quests, the calendar (day, week, month and year are ways of viewing
  * it, switched in the top bar), goals, stats, and settings.
  */
 export function NavRail() {

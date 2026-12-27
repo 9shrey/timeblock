@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { cleanHighlight, HIGHLIGHT_MAX, highlightChanges, memoryFor, suggestHighlights, type SuggestInput } from "./highlights";
+import { cleanHighlight, countInYear, HIGHLIGHT_MAX, highlightChanges, memoryFor, readEntry, suggestHighlights, type SuggestInput } from "./highlights";
 import { testEnv } from "./env";
 import { addDays } from "./time/localDate";
 import type { Block, Goal, Highlight, LocalDate } from "./types";
@@ -133,16 +133,17 @@ describe("suggestHighlights", () => {
       events: [event("Standup"), event("Asha's birthday", { allDay: true, startMinute: 0, endMinute: 1440 }), ...before.slice(1).map((d) => event("Standup", { day: d }))],
     });
     expect(out.map((s) => s.text)).toEqual(["Asha's birthday", "Dinner with friends", "Standup", "Lunch"]);
+    expect(out.map((s) => s.detail)).toEqual(["All day", "1h", "1h", "1h"]);
   });
 
   it("offers a plan block and its actual block once, with the goal", () => {
     const out = suggest({ blocks: [block("Write", { layer: "plan" }), block("write ", { goalId: "g" })] });
-    expect(out).toEqual([{ text: "Write", goalId: "g" }]);
+    expect(out).toEqual([{ text: "Write", goalId: "g", detail: "1h" }]);
   });
 
   it("adds the goal the day went to when that was a lot", () => {
     const logged = [block("", { goalId: "g", startMinute: 540, endMinute: 660 }), block("", { goalId: "g", startMinute: 700, endMinute: 760 })];
-    expect(suggest({ blocks: logged })).toEqual([{ text: "3h of Thesis", goalId: "g" }]);
+    expect(suggest({ blocks: logged })).toEqual([{ text: "3h of Thesis", goalId: "g", detail: "" }]);
     expect(suggest({ blocks: logged.slice(1) })).toEqual([]);
     // Planned time isn't time spent, and a deleted goal has no name.
     expect(suggest({ blocks: logged.map((b) => ({ ...b, layer: "plan" as const })) })).toEqual([]);
@@ -160,8 +161,45 @@ describe("suggestHighlights", () => {
   it("leaves out what was skipped or hasn't started", () => {
     const now = { day, minute: 620 };
     expect(suggest({ now, blocks: [block("Skipped", { layer: "plan", skipped: true }), block("Later", { layer: "plan", startMinute: 1080, endMinute: 1140 }), block("Now")] })).toEqual([
-      { text: "Now", goalId: null },
+      { text: "Now", goalId: null, detail: "1h" },
     ]);
     expect(suggest({ now: { day: "2026-10-19", minute: 840 }, blocks: [block("Tomorrow")] })).toEqual([]);
+  });
+});
+
+describe("readEntry", () => {
+  const today = "2026-12-26";
+  const all = byDay(highlight("2026-03-14", "Moved into the new flat"));
+
+  it("reads a date and the line after it, in the year on screen", () => {
+    expect(readEntry("14 nov slept under the stars", today, 2026, {})).toEqual({ kind: "ready", day: "2026-11-14", text: "slept under the stars", replaces: null });
+    expect(readEntry("14 nov slept under the stars", today, 2025, {})).toMatchObject({ day: "2025-11-14" });
+    expect(readEntry("yesterday:  a quiet  day ", today, 2025, {})).toEqual({ kind: "ready", day: "2026-12-25", text: "a quiet day", replaces: null });
+  });
+
+  it("says what is missing", () => {
+    expect(readEntry("  ", today, 2026, {})).toEqual({ kind: "empty" });
+    expect(readEntry("slept under the stars", today, 2026, {})).toEqual({ kind: "no-date" });
+    expect(readEntry("14 mar", today, 2026, {})).toEqual({ kind: "no-text", day: "2026-03-14" });
+    expect(readEntry("31 feb hmm", today, 2026, {})).toEqual({ kind: "no-date" });
+  });
+
+  it("refuses days that haven't happened", () => {
+    expect(readEntry("28 dec party", today, 2026, {})).toEqual({ kind: "future", day: "2026-12-28" });
+    expect(readEntry("tomorrow party", today, 2026, {})).toEqual({ kind: "future", day: "2026-12-27" });
+    expect(readEntry("today party", today, 2026, {})).toMatchObject({ kind: "ready", day: today });
+  });
+
+  it("warns before replacing another line, not the same one", () => {
+    expect(readEntry("14 mar keys at last", today, 2026, all)).toMatchObject({ kind: "ready", replaces: "Moved into the new flat" });
+    expect(readEntry("14 mar Moved into  the new flat", today, 2026, all)).toMatchObject({ kind: "ready", replaces: null });
+  });
+});
+
+describe("countInYear", () => {
+  it("counts one year's days", () => {
+    const all = byDay(highlight("2025-12-31"), highlight("2026-01-01"), highlight("2026-12-26"));
+    expect(countInYear(all, 2026)).toBe(2);
+    expect(countInYear(all, 2024)).toBe(0);
   });
 });

@@ -8,7 +8,7 @@ const GROUPS: { title: string; rows: { keys: string; label: string }[] }[] = [
       { keys: "[ / ]", label: "Previous / next day, week, month or year" },
       { keys: "t", label: "Go to today" },
       { keys: "q / c / g / s / ,", label: "Quests / Calendar / Goals / Stats / Settings" },
-      { keys: "d / w / m", label: "Calendar by day / week / month" },
+      { keys: "d / w / m / y", label: "Calendar by day, week, month or year" },
       { keys: "Ctrl+K", label: "Command palette" },
       { keys: "?", label: "This sheet" },
     ],
