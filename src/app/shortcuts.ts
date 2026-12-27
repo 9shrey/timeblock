@@ -105,7 +105,8 @@ export function handleKey(e: KeyboardEvent): boolean {
     return true;
   }
 
-  const ref = selectedRef();
+  // Starting a timer selects its block; elsewhere than on a timeline nobody can see that.
+  const ref = s.view === "day" || s.view === "week" ? selectedRef() : null;
   // Enter on some other focused button (Today, nav rail, ✓/✗) keeps its own meaning.
   const onOtherButton = !!(e.target as HTMLElement | null)?.closest?.("button:not([data-item]), a, [data-nodrag]");
   if (ref && !(onOtherButton && (key === "Enter" || key === " "))) {

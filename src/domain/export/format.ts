@@ -12,6 +12,7 @@ import type {
   ExportData,
   ExportFile,
   Goal,
+  Highlight,
   LocalDate,
   Routine,
   SettingRow,
@@ -138,6 +139,14 @@ const questsOut = (q: DayQuests): DayQuests => ({
   updatedAt: q.updatedAt,
 });
 
+const highlightOut = (h: Highlight): Highlight => ({
+  day: h.day,
+  text: h.text,
+  goalId: h.goalId,
+  createdAt: h.createdAt,
+  updatedAt: h.updatedAt,
+});
+
 const noteOut = (n: WeekNote): WeekNote => ({ weekStart: n.weekStart, text: n.text, updatedAt: n.updatedAt });
 
 /** Sorts every table by primary key and copies rows with a stable key order. */
@@ -153,6 +162,7 @@ export function normalizeExportData(data: ExportData): ExportData {
     weekNotes: sortRows("weekNotes", data.weekNotes).map(noteOut),
     calendarSubscriptions: sortRows("calendarSubscriptions", data.calendarSubscriptions).map(subscriptionOut),
     dayQuests: sortRows("dayQuests", data.dayQuests ?? []).map(questsOut),
+    highlights: sortRows("highlights", data.highlights ?? []).map(highlightOut),
   };
 }
 

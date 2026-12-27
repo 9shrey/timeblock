@@ -68,6 +68,16 @@ describe("capture triggers", () => {
     expect((await sync.readOutbox()).find((e) => e.key === "b1")?.row).toMatchObject({ goalId: null });
   });
 
+  it("captures an edit to a highlight that was already pushed", async () => {
+    const h = { day: "2026-10-19", text: "Moved", goalId: null, createdAt: 1, updatedAt: 1 };
+    await repo.applyChanges([put("highlights", h)]);
+    await sync.markPushed(await sync.readOutbox());
+    expect(await keys()).toEqual([]);
+    await repo.applyChanges([put("highlights", { ...h, text: "Moved house", updatedAt: 2 })]);
+    expect(await keys()).toEqual(["highlights:2026-10-19:put"]);
+    expect((await sync.readOutbox())[0]?.row).toMatchObject({ text: "Moved house" });
+  });
+
   it("skips device-only settings", async () => {
     await repo.applyChanges([put("settings", settingRow("theme", "dark")), put("settings", settingRow("snapMinutes", 5))]);
     expect(await keys()).toEqual(["settings:snapMinutes:put"]);
@@ -78,6 +88,15 @@ describe("capture triggers", () => {
     await sync.markPushed(await sync.readOutbox());
     await repo.changeWeekStart(-1, 0);
     expect(await keys()).toEqual(["settings:weekStartDay:put", "weekNotes:2026-10-18:put", "weekNotes:2026-10-19:del"]);
+  });
+
+  it("captures highlights being written, moved off and cleared", async () => {
+    await repo.applyChanges([put("highlights", { day: "2026-10-19", text: "First 10 km", goalId: "g1", createdAt: 1, updatedAt: 1 })]);
+    expect(await keys()).toEqual(["highlights:2026-10-19:put"]);
+    expect((await sync.readOutbox())[0]?.row).toEqual({ day: "2026-10-19", text: "First 10 km", goalId: "g1", createdAt: 1, updatedAt: 1 });
+    await sync.markPushed(await sync.readOutbox());
+    await repo.applyChanges([del("highlights", "2026-10-19")]);
+    expect(await keys()).toEqual(["highlights:2026-10-19:del"]);
   });
 
   it("keeps an entry that changed again after it was read", async () => {
@@ -115,6 +134,21 @@ describe("applyRemote", () => {
     expect((await repo.exportAll()).goals[0]?.name).toBe("local");
     await sync.applyRemote([{ table: "goals", key: "g1", row: null }]);
     expect((await repo.exportAll()).goals).toHaveLength(1);
+  });
+
+  it("applies highlights, and pulling everything again changes nothing", async () => {
+    const row = { day: "2026-10-19", text: "First 10 km", goalId: "gone", createdAt: 1, updatedAt: 1 };
+    const all = [
+      { table: "highlights", key: row.day, row },
+      { table: "goals", key: "g1", row: goal("g1") },
+      { table: "goals", key: "g2", row: null },
+    ];
+    await sync.applyRemote(all);
+    const before = await repo.exportAll();
+    expect(before.highlights).toEqual([row]);
+    await sync.applyRemote(all);
+    expect(await repo.exportAll()).toEqual(before);
+    expect(await keys()).toEqual([]);
   });
 
   it("repairs references to parents that no longer exist", async () => {

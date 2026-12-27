@@ -11,7 +11,7 @@ import {
 } from "@/domain/goals/targets";
 import { put } from "@/domain/changes";
 import { systemEnv } from "@/domain/env";
-import type { ChecklistItem, Goal, GoalKind, LocalDate, StatId } from "@/domain/types";
+import type { ChangeSet, ChecklistItem, Goal, GoalKind, LocalDate, StatId } from "@/domain/types";
 import { allBlocks, checklistList, goalList, targetList } from "./selectors";
 import { commit, getRepo, useStore } from "./store";
 
@@ -20,18 +20,34 @@ const data = () => useStore.getState().data;
 
 export const MAX_TARGET_MINUTES = 10080;
 
-export function createGoal(
-  input: { name: string; color: string; kind: GoalKind; activeDays: number; stat?: StatId | null; targetMinutes: number | null },
-  weekStart: LocalDate,
-): Goal | null {
-  const name = input.name.trim();
-  if (name.length < 1 || name.length > 80) {
+export interface GoalInput {
+  name: string;
+  color: string;
+  kind: GoalKind;
+  activeDays: number;
+  stat?: StatId | null;
+  targetMinutes: number | null;
+}
+
+export function createGoal(input: GoalInput, weekStart: LocalDate): Goal | null {
+  return createGoals([input], weekStart)?.[0] ?? null;
+}
+
+/** Creates goals in order, as one undo step. Null (and nothing created) if a name is invalid. */
+export function createGoals(inputs: readonly GoalInput[], weekStart: LocalDate): Goal[] | null {
+  if (inputs.some((i) => i.name.trim().length < 1 || i.name.trim().length > 80)) {
     toast.error("Goal names need 1–80 characters.");
     return null;
   }
-  const { goal, changes } = createGoalChanges({ ...input, name }, weekStart, goalList(data().goals), env);
-  commit(changes, { label: "Create goal" });
-  return goal;
+  const goals: Goal[] = [];
+  const changes: ChangeSet = [];
+  for (const input of inputs) {
+    const made = createGoalChanges(input, weekStart, [...goalList(data().goals), ...goals], env);
+    goals.push(made.goal);
+    changes.push(...made.changes);
+  }
+  if (changes.length > 0) commit(changes, { label: goals.length === 1 ? "Create goal" : "Create goals" });
+  return goals;
 }
 
 export function editGoal(

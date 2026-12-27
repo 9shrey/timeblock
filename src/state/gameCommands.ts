@@ -1,6 +1,7 @@
 /** Quest actions: picking today's quests, rerolling, logging, timers and the evening wrap-up. */
 import { systemEnv } from "@/domain/env";
-import { pickQuests, recapChanges, rerollChanges } from "@/domain/game/quests";
+import { pickQuests, QUESTS_PER_DAY, recapChanges, rerollChanges } from "@/domain/game/quests";
+import { nowFrom } from "@/domain/time/clock";
 import { weekStartOf } from "@/domain/time/localDate";
 import { logGoalTime, runningGoalId, startTimer, stopTimer } from "./commands";
 import { candidatesFor, gameViewOf } from "./game";
@@ -12,21 +13,25 @@ const state = () => useStore.getState();
 /**
  * Picks today's quests once, after the current week is loaded. A day where no goal needs
  * anything still gets an (empty) row: it counts as a rest day, not a missed one. An empty
- * day is filled in later if a goal starts needing time (say, you just added a target).
+ * day is filled in later if a goal starts needing time (say, you just added a target), and a
+ * goal created today takes a free place, so adding goals one by one gives a quest for each.
  */
 export async function ensureTodayQuests(): Promise<void> {
   const { ready, now, settings } = state();
   const existing = state().data.dayQuests[now.day];
-  if (!ready || (existing && existing.items.length > 0)) return;
+  if (!ready || (existing && existing.items.length >= QUESTS_PER_DAY)) return;
   await ensureWeek(weekStartOf(now.day, settings.weekStartDay));
   const s = state();
   if (s.now.day !== now.day || Object.keys(s.data.goals).length === 0) return;
   const current = s.data.dayQuests[s.now.day];
-  if (current && current.items.length > 0) return;
-  const candidates = candidatesFor(s.data, s.settings, s.now);
+  const kept = current?.items ?? [];
+  const offered = new Set([...kept.map((i) => i.goalId), ...(current?.rerolled ?? [])]);
+  const candidates = candidatesFor(s.data, s.settings, s.now).filter(
+    (c) => kept.length === 0 || (!offered.has(c.goalId) && nowFrom(new Date(s.data.goals[c.goalId]!.createdAt)).day === s.now.day),
+  );
   if (current && candidates.length === 0) return;
   const picked = pickQuests(s.now.day, candidates, env);
-  const row = current ? { ...current, items: picked.items, updatedAt: picked.updatedAt } : picked;
+  const row = current ? { ...current, items: [...kept, ...picked.items].slice(0, QUESTS_PER_DAY), updatedAt: picked.updatedAt } : picked;
   commit([{ op: "put", table: "dayQuests", row }], { noHistory: true });
 }
 

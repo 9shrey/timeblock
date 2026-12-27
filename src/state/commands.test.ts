@@ -273,6 +273,17 @@ describe("outcomes, ordering and notes", () => {
 });
 
 describe("keyboard shortcuts", () => {
+  beforeEach(() => useStore.setState({ view: "day" }));
+
+  it("leaves a selected block alone where it can't be seen", () => {
+    const b = find("2026-10-21", "plan", 840);
+    select({ kind: "block", id: b.id });
+    useStore.setState({ view: "quests" });
+    press("ArrowDown");
+    press("Delete");
+    expect(useStore.getState().data.blocks[b.id]).toEqual(b);
+  });
+
   const press = (key: string, extra: Partial<KeyboardEventInit> = {}, target?: Element) => {
     const e = new KeyboardEvent("keydown", { key, ...extra });
     if (target) Object.defineProperty(e, "target", { value: target });

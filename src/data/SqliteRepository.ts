@@ -32,7 +32,7 @@ export class SqliteRepository implements Repository {
   }
 
   async loadBase(): Promise<BaseData> {
-    const [goals, weekTargets, settings, templates, routines, calendarSubscriptions, dayQuests] = await Promise.all([
+    const [goals, weekTargets, settings, templates, routines, calendarSubscriptions, dayQuests, highlights] = await Promise.all([
       this.driver.select("SELECT * FROM goals ORDER BY sort_order, created_at"),
       this.driver.select("SELECT * FROM week_targets ORDER BY goal_id, week_start"),
       this.driver.select("SELECT * FROM settings ORDER BY key"),
@@ -40,6 +40,7 @@ export class SqliteRepository implements Repository {
       this.driver.select("SELECT * FROM routines ORDER BY start_minute, id"),
       this.driver.select("SELECT * FROM calendar_subscriptions ORDER BY created_at, id"),
       this.driver.select("SELECT * FROM day_quests ORDER BY day"),
+      this.driver.select("SELECT * FROM highlights ORDER BY day"),
     ]);
     return {
       goals: fromRows("goals", goals),
@@ -49,6 +50,7 @@ export class SqliteRepository implements Repository {
       routines: fromRows("routines", routines),
       calendarSubscriptions: fromRows("calendarSubscriptions", calendarSubscriptions),
       dayQuests: fromRows("dayQuests", dayQuests),
+      highlights: fromRows("highlights", highlights),
     };
   }
 

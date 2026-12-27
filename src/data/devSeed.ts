@@ -1,10 +1,10 @@
 /**
  * Deterministic demo data for development (`?seed=demo`): the previous and current week
  * relative to `now`, with goals Thesis ≥15h, Exercise ≥5h, Social ≤3h and every plan
- * state (done, adjusted, skipped, unconfirmed, pending) represented.
+ * state (done, adjusted, skipped, unconfirmed, pending) represented, plus a year of highlights.
  */
-import { addDays, weekDays, weekStartOf } from "@/domain/time/localDate";
-import type { Block, ChecklistItem, DayQuests, ExportData, Goal, LocalDate, Now, WeekTarget } from "@/domain/types";
+import { addDays, addMonths, weekDays, weekStartOf } from "@/domain/time/localDate";
+import type { Block, ChecklistItem, DayQuests, ExportData, Goal, Highlight, LocalDate, Now, WeekTarget } from "@/domain/types";
 
 const T0 = 1_760_000_000_000;
 const h = (hours: number) => Math.round(hours * 60);
@@ -181,6 +181,59 @@ export function demoSeed(now: Now): ExportData {
     dayQuests.push({ day: d, items, rerolled: [], recappedAt: d < now.day ? T0 : null, createdAt: T0, updatedAt: T0 });
   }
 
+  // A year worth looking back on. Nothing for today: that one is for whoever is trying the app.
+  const highlight = (day: LocalDate, text: string, g: Goal | null = null): Highlight => ({
+    day,
+    text,
+    goalId: g?.id ?? null,
+    createdAt: T0,
+    updatedAt: T0,
+  });
+  const ago = (days: number) => addDays(now.day, -days);
+  const highlights: Highlight[] = [
+    highlight(ago(2), "Finished the related-work section", thesis),
+    highlight(ago(4), "Board games until midnight", social),
+    highlight(ago(9), "Ran 10 km for the first time", exercise),
+    highlight(ago(14), "Advisor said yes to the new plan", thesis),
+    highlight(ago(20), "Dinner at the new place by the river", social),
+    highlight(ago(27), "Passport renewed", errands),
+    highlight(addMonths(now.day, -1), "Results reproduced on the first try", thesis),
+    highlight(ago(41), "Cooked for eight people", social),
+    highlight(ago(47), "Moved into the new flat"),
+    highlight(ago(48), "First breakfast in the new kitchen"),
+    highlight(ago(55), "Personal best on the bench", exercise),
+    highlight(ago(62), "Gave a talk without notes", thesis),
+    highlight(ago(69), "Concert with the whole group", social),
+    highlight(ago(76), "Swam in the sea before breakfast", exercise),
+    highlight(ago(83), "Read a whole book in one day"),
+    highlight(addMonths(now.day, -3), "Chapter two sent off", thesis),
+    highlight(ago(99), "Cycled to the coast and back", exercise),
+    highlight(ago(108), "Birthday picnic in the park", social),
+    highlight(ago(115), "Fixed the old bike", errands),
+    highlight(ago(121), "Paper accepted", thesis),
+    highlight(ago(122), "Slept until noon, no regrets"),
+    highlight(ago(133), "Weekend in the mountains", social),
+    highlight(ago(146), "Found the bug that cost two weeks", thesis),
+    highlight(ago(157), "Half marathon in 1:58", exercise),
+    highlight(ago(168), "Taught a friend to drive", social),
+    highlight(ago(176), "Submitted the paper", thesis),
+    highlight(addMonths(now.day, -6), "Met the neighbours' new puppy"),
+    highlight(ago(196), "Learned to make fresh pasta"),
+    highlight(ago(207), "Climbed the hard route at last", exercise),
+    highlight(ago(219), "Night train to see an old friend", social),
+    highlight(ago(231), "First experiment that worked", thesis),
+    highlight(ago(243), "Taxes done, two weeks early", errands),
+    highlight(ago(252), "Got the scholarship", thesis),
+    highlight(ago(264), "Hiked above the clouds", exercise),
+    highlight(ago(277), "Karaoke, all four hours of it", social),
+    highlight(ago(288), "Joined the gym", exercise),
+    highlight(ago(301), "Surprise party for a friend", social),
+    highlight(ago(322), "Picked the thesis topic", thesis),
+    highlight(ago(340), "Watched the sunrise from the roof"),
+    highlight(addMonths(now.day, -12), "First day in the lab", thesis),
+    highlight(ago(389), "Said goodbye to the old city"),
+  ];
+
   return {
     settings: [],
     goals: [thesis, exercise, social, errands],
@@ -192,6 +245,7 @@ export function demoSeed(now: Now): ExportData {
     weekNotes: [{ weekStart: lastWeek, text: "Good focus week; gym slipped midweek.", updatedAt: T0 }],
     calendarSubscriptions: [],
     dayQuests,
+    highlights,
   };
 }
 
@@ -206,4 +260,5 @@ export const EMPTY_DATA: ExportData = {
   weekNotes: [],
   calendarSubscriptions: [],
   dayQuests: [],
+  highlights: [],
 };

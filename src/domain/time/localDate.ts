@@ -210,8 +210,8 @@ export function parseTimeInput(input: string): Minute | null {
 
 /** "Mon", "Tue", … for a date (English short names; i18n is post-MVP). */
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
-const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+export const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+export const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 export function weekdayShort(day: LocalDate): string {
@@ -226,6 +226,12 @@ export function weekdayLong(day: LocalDate): string {
 export function formatDayLabel(day: LocalDate): string {
   const { m, d } = parseLocalDate(day);
   return `${weekdayShort(day)} ${d} ${MONTH_SHORT[m - 1]}`;
+}
+
+/** "19 October" */
+export function formatDayMonth(day: LocalDate): string {
+  const { m, d } = parseLocalDate(day);
+  return `${d} ${MONTH_LONG[m - 1]}`;
 }
 
 /** "19 Oct 2026" */

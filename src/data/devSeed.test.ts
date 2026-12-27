@@ -21,6 +21,14 @@ describe("demoSeed", () => {
     expect((await repo.exportAll()).blocks).toHaveLength(seed.blocks.length);
   });
 
+  it("has a year of highlights, one a day, none for today", () => {
+    const days = seed.highlights.map((h) => h.day);
+    expect(new Set(days).size).toBe(days.length);
+    expect(days.every((d) => d < now.day)).toBe(true);
+    expect(days).toContain("2025-10-21"); // so "a year ago" has something to show
+    expect(seed.highlights.every((h) => h.text.length <= 60)).toBe(true);
+  });
+
   it("covers every plan state", () => {
     const states = new Set(planStates(seed.blocks, now).values());
     expect([...states].sort()).toEqual(["adjusted", "done", "pending", "skipped", "unconfirmed"]);

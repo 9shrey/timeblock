@@ -142,6 +142,7 @@ export async function clearAllData(): Promise<boolean> {
       weekNotes: [],
       calendarSubscriptions: [],
       dayQuests: [],
+      highlights: [],
     });
     await reloadAll();
     toast.success("All data cleared", { description: backup ? `Previous data backed up to ${backup}` : undefined });
