@@ -156,3 +156,15 @@ export function yearDay(label: string) {
 export async function toastTexts(): Promise<string[]> {
   return browser.execute(() => [...document.querySelectorAll("[data-sonner-toast]")].map((e) => e.textContent ?? ""));
 }
+
+/**
+ * Waits until the element's textContent is `expected`. WebKitWebDriver's getText returns ""
+ * for some visible elements (the top bar's year, the entry line's <output>), so read the DOM.
+ */
+export async function waitForText(selector: string, expected: string, timeout = 3000): Promise<void> {
+  const read = () => browser.execute((s) => document.querySelector(s)?.textContent ?? null, selector);
+  await browser.waitUntil(async () => (await read()) === expected, {
+    timeout,
+    timeoutMsg: `${selector}: expected "${expected}", have "${await read()}"`,
+  });
+}

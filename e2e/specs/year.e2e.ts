@@ -1,8 +1,8 @@
 import { browser, $, expect } from "@wdio/globals";
-import { gotoView, key, openSeeded, snap, toastTexts, yearDay } from "../helpers";
+import { gotoView, key, openSeeded, snap, toastTexts, waitForText, yearDay } from "../helpers";
 
 /** What the entry line says about what was typed. */
-const slot = () => $('form output[aria-live="polite"]');
+const SLOT = 'form output[aria-live="polite"]';
 
 describe("Year view (native)", () => {
   beforeEach(async () => {
@@ -11,8 +11,8 @@ describe("Year view (native)", () => {
   });
 
   it("shows the year's highlights in place and refuses days still to come", async () => {
-    await expect($("h1")).toHaveText("2026");
-    await expect($("main h2")).toHaveText(expect.stringMatching(/^\d+ days worth remembering so far$/));
+    await waitForText("h1", "2026");
+    expect(await browser.execute(() => document.querySelector("main h2")?.textContent)).toMatch(/^\d+ days worth remembering so far$/);
     await expect(yearDay("Monday 19 October 2026")).toHaveAttribute("aria-label", "Monday 19 October 2026: Finished the related-work section");
     await expect(yearDay("Thursday 22 October 2026")).toHaveAttribute("aria-disabled", "true");
     await snap("year");
@@ -36,19 +36,19 @@ describe("Year view (native)", () => {
   it("adds a day from the entry line, asking before it replaces one", async () => {
     const entry = $('input[aria-label="Add a day"]');
     await entry.setValue("14 mar moved into the new flat");
-    await expect(slot()).toHaveText("Sat 14 March");
+    await waitForText(SLOT, "Sat 14 March");
     await key("Enter");
     await expect(yearDay("Saturday 14 March 2026")).toHaveAttribute("aria-label", "Saturday 14 March 2026: moved into the new flat");
 
     await entry.setValue("14 mar got the keys");
-    await expect(slot()).toHaveText("Replaces 14 Mar's line");
+    await waitForText(SLOT, "Replaces 14 Mar's line");
     await key("Enter");
-    await expect(slot()).toHaveText("Enter again to replace");
+    await waitForText(SLOT, "Enter again to replace");
     await key("Enter");
     await expect(yearDay("Saturday 14 March 2026")).toHaveAttribute("aria-label", "Saturday 14 March 2026: got the keys");
 
     await entry.setValue("25 dec presents");
-    await expect(slot()).toHaveText("Fri 25 December is still to come");
+    await waitForText(SLOT, "Fri 25 December is still to come");
   });
 
   it("moves between days with the arrow keys and leaves the cursor alone", async () => {
@@ -61,18 +61,18 @@ describe("Year view (native)", () => {
     await expect($('[role="dialog"]')).toHaveAttribute("aria-label", "Sunday 20 September");
     await key("Escape");
     // The top bar still shows the same year, and the Day view still opens on today.
-    await expect($("h1")).toHaveText("2026");
+    await waitForText("h1", "2026");
     await gotoView("Day");
     await expect($("h1")).toHaveText(expect.stringContaining("21 Oct 2026"));
   });
 
   it("steps a year with [ and ]", async () => {
     await key("[");
-    await expect($("h1")).toHaveText("2025");
+    await waitForText("h1", "2025");
     await key("]");
     await key("]");
-    await expect($("h1")).toHaveText("2027");
-    await expect($("main h2")).toHaveText("2027 hasn't happened yet");
+    await waitForText("h1", "2027");
+    await waitForText("main h2", "2027 hasn't happened yet");
   });
 });
 
