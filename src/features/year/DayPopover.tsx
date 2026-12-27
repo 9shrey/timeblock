@@ -61,7 +61,7 @@ export function DayPopover({ day, anchor, year, onClose }: { day: LocalDate; anc
       <PopoverContent
         aria-label={longDay(day, year)}
         role="dialog"
-        side="bottom"
+        side="top"
         align="center"
         collisionPadding={8}
         className="w-80 gap-2"

@@ -70,8 +70,8 @@ export function ShortcutsSheet() {
                 {group.rows.map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-4 text-sm">
                     <dt className="text-muted-foreground">{row.label}</dt>
-                    <dd>
-                      <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{row.keys}</kbd>
+                    <dd className="shrink-0">
+                      <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">{row.keys}</kbd>
                     </dd>
                   </div>
                 ))}

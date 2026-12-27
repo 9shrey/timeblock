@@ -201,7 +201,8 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
           </p>
         </div>
       </details>
-      <DialogFooter className="items-center sm:justify-between">
+      {/* Stays in view when the folded options make the dialog scroll on a short window. */}
+      <DialogFooter className="sticky -bottom-4 items-center bg-popover sm:justify-between">
         {goal ? <GoalDangerZone goal={goal} onDone={onDone} /> : <span />}
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onDone}>
