@@ -6,10 +6,11 @@ import { exportFileName, serializeExport, toExportFile } from "@/domain/export/f
 import { parseImportFile, type ImportResult } from "@/domain/export/schema";
 import { systemEnv } from "@/domain/env";
 import { settingRow } from "@/domain/settings";
+import { highlightsAsText } from "@/domain/highlights";
 import { computeStats } from "@/domain/stats/stats";
 import { addDays, weekDays, weekStartOf } from "@/domain/time/localDate";
 import type { ExportData, Settings } from "@/domain/types";
-import { CSV_FILTER, getPlatform, JSON_FILTER } from "@/platform";
+import { CSV_FILTER, getPlatform, JSON_FILTER, TEXT_FILTER } from "@/platform";
 import { goalList, targetList } from "./selectors";
 import { commit, flushWrites, getRepo, reloadAll, useStore } from "./store";
 
@@ -22,6 +23,17 @@ export async function exportJson(): Promise<void> {
     const data = await getRepo().exportAll();
     const file = toExportFile(data, { appVersion: await platform.appVersion(), exportedAt: systemEnv.nowMs() });
     const path = await platform.saveTextFile(exportFileName(useStore.getState().now.day), serializeExport(file), JSON_FILTER);
+    if (path) toast.success("Exported", { description: path });
+  } catch (e) {
+    toast.error("Export failed", { description: errorText(e) });
+  }
+}
+
+/** Saves a year's highlights as a plain text file, one line a day. */
+export async function exportHighlightsText(year: number): Promise<void> {
+  try {
+    const platform = await getPlatform();
+    const path = await platform.saveTextFile(`timeblock-highlights-${year}.txt`, highlightsAsText(useStore.getState().data.highlights, year), TEXT_FILTER);
     if (path) toast.success("Exported", { description: path });
   } catch (e) {
     toast.error("Export failed", { description: errorText(e) });
@@ -142,6 +154,7 @@ export async function clearAllData(): Promise<boolean> {
       weekNotes: [],
       calendarSubscriptions: [],
       dayQuests: [],
+      highlights: [],
     });
     await reloadAll();
     toast.success("All data cleared", { description: backup ? `Previous data backed up to ${backup}` : undefined });

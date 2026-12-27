@@ -118,6 +118,7 @@ const COUNT_LABELS: Record<string, string> = {
   weekNotes: "reflections",
   calendarSubscriptions: "calendar subscriptions",
   dayQuests: "days of quests",
+  highlights: "highlights",
   settings: "settings",
 };
 

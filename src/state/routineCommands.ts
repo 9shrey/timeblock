@@ -12,7 +12,7 @@ import { systemEnv } from "@/domain/env";
 import { addDays, weekStartOf } from "@/domain/time/localDate";
 import type { LocalDate, Routine } from "@/domain/types";
 import { allBlocks, routineList } from "./selectors";
-import { commit, useStore } from "./store";
+import { commit, sealHistory, useStore } from "./store";
 
 const env = systemEnv;
 const state = () => useStore.getState();
@@ -37,7 +37,11 @@ export function createRoutine(input: RoutineInput): Routine | null {
     return null;
   }
   const { routine, changes } = createRoutineChanges(input, env);
-  commit(changes, { label: "Create routine" });
+  const coalesceKey = `routine-${routine.id}`;
+  commit(changes, { label: "Create routine", coalesceKey });
+  // Its blocks show at once, and undoing the routine takes them along.
+  materializeRoutines(weekStartOf(state().cursor, state().settings.weekStartDay), { coalesceKey });
+  sealHistory();
   return routine;
 }
 
@@ -64,9 +68,9 @@ export function routines(): Routine[] {
 /**
  * Materializes every routine up to the later of the end of next week (from `now`) and the
  * end of the viewed week (`weekStart`). A no-op write (noHistory, since these are rows the
- * app creates for itself, not a user edit).
+ * app creates for itself, not a user edit), unless it completes the edit named by `coalesceKey`.
  */
-export function materializeRoutines(weekStart: LocalDate): void {
+export function materializeRoutines(weekStart: LocalDate, { coalesceKey }: { coalesceKey?: string } = {}): void {
   const { now, data, settings } = state();
   const nextWeekEnd = addDays(weekStartOf(now.day, settings.weekStartDay), 13);
   const viewedWeekEnd = addDays(weekStart, 6);
@@ -80,5 +84,5 @@ export function materializeRoutines(weekStart: LocalDate): void {
     if (goal && (goal.archivedOn === null || goal.archivedOn > c.row.day)) return c;
     return { ...c, row: { ...c.row, goalId: null } };
   });
-  if (changes.length > 0) commit(changes, { label: "Materialize routines", noHistory: true });
+  if (changes.length > 0) commit(changes, { label: "Materialize routines", coalesceKey, noHistory: !coalesceKey });
 }

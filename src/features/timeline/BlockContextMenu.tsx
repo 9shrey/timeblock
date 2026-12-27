@@ -1,5 +1,8 @@
 import { useMemo } from "react";
-import { addDays, formatMinute, weekdayLong } from "@/domain/time/localDate";
+import { toast } from "sonner";
+import { cleanHighlight } from "@/domain/highlights";
+import { addDays, formatDayLabel, formatMinute, weekdayLong } from "@/domain/time/localDate";
+import type { LocalDate } from "@/domain/types";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -21,7 +24,9 @@ import {
   select,
   setGoal,
   skip,
+  undo,
 } from "@/state/commands";
+import { setHighlight } from "@/state/highlightCommands";
 import { activeGoals, useTimeFormat, weekOf } from "@/state/selectors";
 import { useStore } from "@/state/store";
 import { openEditor, openTemplateDialog, useUi } from "@/state/ui";
@@ -56,6 +61,24 @@ function GoalSubmenu({ itemRef, day }: { itemRef: ItemRef; day: string }) {
         </ContextMenuItem>
       </ContextMenuSubContent>
     </ContextMenuSub>
+  );
+}
+
+/** Makes a block's title the line its day is remembered by (Year view, Quests). */
+function HighlightItem({ day, text, goalId }: { day: LocalDate; text: string; goalId: string | null }) {
+  const nowDay = useStore((s) => s.now.day);
+  const current = useStore((s) => s.data.highlights[day]?.text);
+  const clean = cleanHighlight(text);
+  const already = !!clean && current === clean;
+  return (
+    <ContextMenuItem
+      disabled={!clean || day > nowDay || already}
+      onSelect={() => {
+        if (setHighlight(day, clean, goalId)) toast(`The highlight of ${formatDayLabel(day)}: ${clean}`, { action: { label: "Undo", onClick: undo } });
+      }}
+    >
+      {already ? "It's the day's highlight" : "Make it the day's highlight"}
+    </ContextMenuItem>
   );
 }
 
@@ -154,6 +177,7 @@ export function BlockContextMenu({ columns }: { columns: readonly ColumnSpec[] }
         </ContextMenuItem>
       )}
       {isPlan && block.skipped && <ContextMenuItem onSelect={() => restore(block.id)}>Restore</ContextMenuItem>}
+      <HighlightItem day={block.day} text={block.title.trim() || (block.goalId ? (data.goals[block.goalId]?.name ?? "") : "")} goalId={block.goalId} />
       {isPlan && (
         <ContextMenuItem
           disabled={!canEditLane(addDays(block.day, 1), "plan")}

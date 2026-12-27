@@ -38,7 +38,7 @@ import {
   stopTimer,
   updateBlockFields,
 } from "./commands";
-import { applyImport, exportJson, pickImportFile } from "./dataCommands";
+import { applyImport, exportHighlightsText, exportJson, pickImportFile } from "./dataCommands";
 import {
   addChecklistItem,
   carryOverItems,
@@ -273,6 +273,17 @@ describe("outcomes, ordering and notes", () => {
 });
 
 describe("keyboard shortcuts", () => {
+  beforeEach(() => useStore.setState({ view: "day" }));
+
+  it("leaves a selected block alone where it can't be seen", () => {
+    const b = find("2026-10-21", "plan", 840);
+    select({ kind: "block", id: b.id });
+    useStore.setState({ view: "quests" });
+    press("ArrowDown");
+    press("Delete");
+    expect(useStore.getState().data.blocks[b.id]).toEqual(b);
+  });
+
   const press = (key: string, extra: Partial<KeyboardEventInit> = {}, target?: Element) => {
     const e = new KeyboardEvent("keydown", { key, ...extra });
     if (target) Object.defineProperty(e, "target", { value: target });
@@ -324,6 +335,26 @@ describe("keyboard shortcuts", () => {
     expect(useStore.getState().cursor).toBe("2026-10-28");
     press("t");
     expect(useStore.getState().cursor).toBe("2026-10-21");
+  });
+
+  it("y opens the year, and [ ] step a whole year", () => {
+    press("y");
+    expect(useStore.getState().view).toBe("year");
+    press("[");
+    expect(useStore.getState().cursor).toBe("2025-10-21");
+    press("]");
+    press("]");
+    expect(useStore.getState().cursor).toBe("2027-10-21");
+  });
+});
+
+describe("highlights export", () => {
+  it("saves a year's lines as a text file", async () => {
+    await exportHighlightsText(2026);
+    const call = platform.saveTextFile.mock.calls.at(-1)!;
+    expect(call[0]).toBe("timeblock-highlights-2026.txt");
+    expect(call[1]).toMatch(/^2026\n\n.+ {2}.+\n/);
+    expect(call[1]).toContain("Finished the related-work section");
   });
 });
 

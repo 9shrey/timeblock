@@ -7,6 +7,21 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Year view (`y`)**, the calendar's fourth mode: each month is a line of day numbers, and a
+  day worth remembering shows its line in place, with its goal's colour. Click a past day to
+  write the line (Enter or a click away keeps it, Esc leaves it), pick one of the day's rarer
+  events or blocks in one click, or open the day. The entry line at the top takes "14 mar moved
+  into the new flat", shows which day that is, asks before replacing a line and refuses days
+  still to come. Arrow keys move between days, and typing a month's name ("march") jumps to it.
+  **Export as text** saves the year's lines as a plain text file, one line a day.
+- **Today's highlight on Quests**, with one-click suggestions, and a line from before that comes
+  back: a year, six, three or one month ago today, or an older day.
+- **Make it the day's highlight** in a block's right-click menu. The Day view shows the day's
+  highlight beside the date.
+- The command palette understands plain words: "gym 45" logs 45 minutes on Gym, "start gym"
+  starts a timer, "14 mar" or "yesterday" goes to that day. It also finds highlights by their words.
+- An empty app starts with a short "What do you want more time for?" list on Quests and Goals.
+- Undo on the "Logged" toast.
 - **Stats (`s`)**: time logged, XP, quests cleared and active days for a week, a month, a year,
   or all time, with a bar chart of time per day (or week, or month) that lists the goals behind
   each bar on hover, and time per goal. Months, years and all time also show how many finished
@@ -21,6 +36,19 @@ All notable changes to this project are documented here. The format follows
   menu; an empty day's four copy buttons are one **Fill plan** menu. The day summary only shows
   Unplanned and Skipped when there are any.
 - Goals and Quests are simpler lists, without boxed cards or repeated dates.
+- Month view: past days show what was logged, today and later show the plan; totals are plain
+  ("6h") instead of "P 6h · A 6h", and a day's highlight comes first.
+- The goal dialog asks for the name, hours and colour, and folds the rest under **More
+  options**. Dialogs scroll on a short window instead of running off it; the shortcuts sheet is
+  two columns.
+- A quest's swap button is always visible. Arrow keys move through Day | Week | Month | Year
+  and the goal dialog's colour and stat pickers. Small-caps headings are sentence case.
+
+### Fixed
+- Redo after undoing a timer brings back all the time it logged.
+- A new routine's blocks show up at once, and undo with it.
+- Goals created one by one each get a quest that day.
+- Block shortcuts only act in Day and Week, where the block can be seen.
 
 ### Removed
 - The Trends tab's per-goal trend charts and year heatmap, and the Review tab's biggest-gaps

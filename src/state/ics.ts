@@ -7,6 +7,7 @@
  * Recurring series are expanded for a window of weeks around the cursor, re-expanded when
  * the cursor moves out of it.
  */
+import { useMemo } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 import { systemEnv } from "@/domain/env";
@@ -68,6 +69,23 @@ function eventsByDay(events: IcsEvent[]): Map<LocalDate, IcsEvent[]> {
 }
 
 export const useIcsEventsOn = (day: LocalDate): readonly IcsEvent[] => useIcsOverlay((s) => eventsByDay(s.events).get(day) ?? EMPTY);
+
+/** Days either side of a day that say whether something on it is routine. */
+const AROUND_DAYS = 14;
+
+/** Every calendar's events in the four weeks around `day`, wherever the cursor is. */
+export function useIcsEventsAround(day: LocalDate): readonly IcsEvent[] {
+  const events = useIcsOverlay((s) => s.events);
+  const range = useIcsOverlay((s) => s.range);
+  return useMemo(() => {
+    const from = addDays(day, -AROUND_DAYS);
+    const to = addDays(day, AROUND_DAYS + 1);
+    if (events.length === 0 && calendars.size === 0) return EMPTY;
+    // The weeks around the cursor are expanded already.
+    if (range && from >= range.from && to <= range.to) return events.filter((e) => e.day >= from && e.day < to);
+    return [...calendars.values()].flatMap((calendar) => expandCalendar(calendar, { from, to }));
+  }, [day, events, range]);
+}
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

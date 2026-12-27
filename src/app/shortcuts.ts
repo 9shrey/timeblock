@@ -23,7 +23,7 @@ import type { ItemRef } from "@/features/timeline/dragMachine";
 import { goToday, stepCursor } from "./TopBar";
 
 /** `c` reopens the calendar in its last view; `r` and `i` are the old Review and Trends keys. */
-const VIEW_KEYS: Record<string, View | "calendar"> = { q: "quests", c: "calendar", d: "day", w: "week", m: "month", g: "goals", s: "stats", r: "stats", i: "stats", ",": "settings" };
+const VIEW_KEYS: Record<string, View | "calendar"> = { q: "quests", c: "calendar", d: "day", w: "week", m: "month", y: "year", g: "goals", s: "stats", r: "stats", i: "stats", ",": "settings" };
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -105,7 +105,8 @@ export function handleKey(e: KeyboardEvent): boolean {
     return true;
   }
 
-  const ref = selectedRef();
+  // Starting a timer selects its block; elsewhere than on a timeline nobody can see that.
+  const ref = s.view === "day" || s.view === "week" ? selectedRef() : null;
   // Enter on some other focused button (Today, nav rail, ✓/✗) keeps its own meaning.
   const onOtherButton = !!(e.target as HTMLElement | null)?.closest?.("button:not([data-item]), a, [data-nodrag]");
   if (ref && !(onOtherButton && (key === "Enter" || key === " "))) {

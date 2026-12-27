@@ -25,7 +25,7 @@ export function BudgetPanel() {
   return (
     <aside className="flex w-72 shrink-0 flex-col overflow-y-auto border-l bg-muted/20" aria-label="Week budget">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Week budget · W{weekNumber(weekStart)}</h2>
+        <h2 className="text-xs font-medium text-muted-foreground">Week budget · W{weekNumber(weekStart)}</h2>
         <Button variant="ghost" size="icon-xs" aria-label="Close week budget" onClick={() => useStore.setState({ budgetOpen: false })}>
           <X />
         </Button>
@@ -68,7 +68,7 @@ export function BudgetPanel() {
           </div>
         ))}
       </div>
-      <h2 className="px-4 pt-5 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Outcomes</h2>
+      <h2 className="px-4 pt-5 pb-2 text-xs font-medium text-muted-foreground">Outcomes</h2>
       <div className="grid gap-3 px-4 pb-4">
         {stats.goals
           .filter((g) => items.some((i) => i.goalId === g.goalId))

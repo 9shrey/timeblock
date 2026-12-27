@@ -53,6 +53,24 @@ describe("store", () => {
     expect((await dbBlocks()).map((b) => b.id)).toEqual(["a"]);
   });
 
+  it("keeps highlights of any age across a reload", async () => {
+    commit([put("highlights", { day: "2024-03-14", text: "Moved", goalId: null, createdAt: 1, updatedAt: 1 })]);
+    await flushWrites();
+    await initStore({ repo, onWriteError }, now);
+    expect(useStore.getState().data.highlights["2024-03-14"]?.text).toBe("Moved");
+  });
+
+  it("redo restores what undo removed, including writes that were not undo steps", () => {
+    commit([put("blocks", block("a"))]);
+    commit([put("blocks", block("a", { endMinute: 700 }))], { noHistory: true });
+    undo();
+    expect(blocks().a).toBeUndefined();
+    redo();
+    expect(blocks().a?.endMinute).toBe(700);
+    undo();
+    expect(blocks().a).toBeUndefined();
+  });
+
   it("undo and redo restore exactly, in memory and in the DB", async () => {
     commit([put("blocks", block("a"))]);
     commit([put("blocks", block("a", { title: "renamed" })), put("blocks", block("b"))]);

@@ -154,6 +154,16 @@ export interface DayQuests {
   updatedAt: number;
 }
 
+/** The one thing worth remembering about a day. A day without one has no row. */
+export interface Highlight {
+  day: LocalDate;
+  text: string; // 1..200 chars, one line
+  /** The goal it belongs to, only for its colour. Loose: the goal may be deleted. */
+  goalId: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface WeekNote {
   weekStart: LocalDate;
   text: string;
@@ -245,6 +255,7 @@ export interface EntityMap {
   settings: SettingRow;
   calendarSubscriptions: CalendarSubscription;
   dayQuests: DayQuests;
+  highlights: Highlight;
 }
 
 export type Table = keyof EntityMap;
@@ -279,13 +290,14 @@ export interface ExportData {
   weekNotes: WeekNote[];
   calendarSubscriptions: CalendarSubscription[];
   dayQuests: DayQuests[];
+  highlights: Highlight[];
 }
 
 export interface ExportFile extends ExportData {
   format: "timeblock.export";
   /**
    * 1: original tables. 2: adds templates, routines and blocks.routineId. 3: adds goals.trackBy and weekTargets.targetCount. 4: adds calendarSubscriptions.
-   * Later additions without a bump (older files simply lack them): goals.activeDays, goals.stat, dayQuests.
+   * Later additions without a bump (older files simply lack them): goals.activeDays, goals.stat, dayQuests, highlights.
    */
   version: 4;
   exportedAt: number;
@@ -304,6 +316,7 @@ export interface BaseData {
   routines: Routine[];
   calendarSubscriptions: CalendarSubscription[];
   dayQuests: DayQuests[];
+  highlights: Highlight[];
 }
 
 export interface WeekData {

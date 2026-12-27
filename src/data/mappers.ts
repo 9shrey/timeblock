@@ -266,6 +266,20 @@ export const TABLE_SPECS: { [T in Table]: TableSpec<T> } = {
     }),
     keyParams: single,
   },
+  highlights: {
+    name: "highlights",
+    columns: ["day", "text", "goal_id", "created_at", "updated_at"],
+    pk: ["day"],
+    toRow: (e) => [e.day, e.text, e.goalId ?? null, e.createdAt, e.updatedAt],
+    fromRow: (r) => ({
+      day: str(r.day),
+      text: str(r.text),
+      goalId: strOrNull(r.goal_id),
+      createdAt: num(r.created_at),
+      updatedAt: num(r.updated_at),
+    }),
+    keyParams: single,
+  },
   weekNotes: {
     name: "week_notes",
     columns: ["week_start", "text", "updated_at"],

@@ -12,13 +12,13 @@ import type { ChangeSet, DataState, LocalDate, Now, Repository, Settings, WeekDa
 import { createWriteQueue, type WriteQueue } from "@/data/writeQueue";
 import { emptyHistory, popRedo, popUndo, record, type History } from "./history";
 
-/** The calendar's three ways of showing time: one view in the nav, switched in the top bar. */
-export type CalendarView = "day" | "week" | "month";
+/** The calendar's ways of showing time: one view in the nav, switched in the top bar. */
+export type CalendarView = "day" | "week" | "month" | "year";
 export type View = "quests" | CalendarView | "goals" | "stats" | "settings";
 export type { Period as StatsPeriod } from "@/domain/stats/periods";
 
 export function isCalendarView(view: View): view is CalendarView {
-  return view === "day" || view === "week" || view === "month";
+  return view === "day" || view === "week" || view === "month" || view === "year";
 }
 export type ResolvedTheme = "light" | "dark";
 
@@ -117,6 +117,7 @@ async function loadAll(repo: Repository, weeks: readonly LocalDate[]): Promise<D
     routines: base.routines,
     calendarSubscriptions: base.calendarSubscriptions,
     dayQuests: base.dayQuests,
+    highlights: base.highlights,
   });
   for (const w of weeks) data = mergeWeek(data, await repo.loadWeek(w));
   return data;
@@ -225,8 +226,11 @@ function replay(changes: ChangeSet): void {
 export function undo(): string | null {
   const popped = popUndo(get().history);
   if (!popped) return null;
-  set({ history: popped.history });
-  replay(popped.entry.inverse);
+  // Redo brings back what is on screen now, not what was first committed: a timer's block has
+  // grown since "Start timer", through writes that are not undo steps of their own.
+  const entry = { ...popped.entry, forward: invertChanges(get().data, popped.entry.inverse) };
+  set({ history: { ...popped.history, redo: [...popped.history.redo.slice(0, -1), entry] } });
+  replay(entry.inverse);
   return popped.entry.label;
 }
 

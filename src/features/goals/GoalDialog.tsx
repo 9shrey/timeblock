@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +27,7 @@ import { createGoal, deleteGoal, editGoal, setTarget } from "@/state/goalCommand
 import { goalList, targetList, weekOf } from "@/state/selectors";
 import { useStore } from "@/state/store";
 import { cn } from "@/lib/utils";
+import { radioArrows } from "@/lib/radioArrows";
 import { dailyPaceHint, parseTargetInput } from "./TargetInput";
 import { WeekdayPicker } from "./WeekdayPicker";
 
@@ -85,35 +86,8 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
         <Input id="goal-name" autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Thesis" />
       </div>
       <div className="grid gap-1.5">
-        <Label>Color</Label>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Color">
-          {PALETTE.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={c === color}
-              aria-label={c}
-              className={cn("flex size-7 items-center justify-center rounded-full ring-offset-2 ring-offset-background", c === color && "ring-2 ring-ring")}
-              style={{ background: c }}
-              onClick={() => setColor(c)}
-            >
-              {c === color && <Check className="size-4 text-white" />}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="goal-target">Weekly target</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          <ToggleGroup type="single" variant="outline" value={kind} onValueChange={(v) => v && setKind(v as GoalKind)} aria-label="Kind">
-            <ToggleGroupItem value="min" className="px-3">
-              At least
-            </ToggleGroupItem>
-            <ToggleGroupItem value="max" className="px-3">
-              At most
-            </ToggleGroupItem>
-          </ToggleGroup>
+        <Label htmlFor="goal-target">{kind === "min" ? "Hours a week" : "At most, hours a week"}</Label>
+        <div className="flex items-center gap-2">
           <Input
             id="goal-target"
             aria-invalid={targetInvalid}
@@ -122,65 +96,113 @@ function Form({ goal, weekStart, onDone }: { goal: Goal | null; weekStart: Local
             value={target}
             onChange={(e) => setTargetText(e.target.value)}
           />
-          <span className="text-sm text-muted-foreground">hours per week</span>
+          <p className={cn("min-w-0 text-xs", targetInvalid ? "text-destructive" : "text-muted-foreground")}>
+            {targetInvalid
+              ? "Type hours like 15, 7.5, 1h30 or 90m."
+              : target.trim() === ""
+                ? "No target: the goal is judged by its outcomes."
+                : kind === "min"
+                  ? (hint ?? "Only logged time counts.")
+                  : "Planned time warns you before you go over."}
+          </p>
         </div>
-        <p className={cn("text-xs", targetInvalid ? "text-destructive" : "text-muted-foreground")}>
-          {targetInvalid
-            ? "Type hours like 15, 7.5, 1h30 or 90m."
-            : target.trim() === ""
-              ? "No target: time and outcomes are tracked, and the goal is judged by its outcomes."
-              : kind === "min"
-                ? `Only logged time counts. ${hint ?? ""}`.trim()
-                : "Logged time counts against the limit; planned time warns you before you go over."}
-        </p>
       </div>
-      {kind === "min" && (
-        <div className="grid gap-1.5">
-          <Label>Spread over</Label>
-          <WeekdayPicker value={activeDays} onChange={setActiveDays} weekStartDay={settings.weekStartDay} label="Days this goal is worked on" />
-          <p className={cn("text-xs", activeDays === 0 ? "text-destructive" : "text-muted-foreground")}>
-            {activeDays === 0 ? "Pick at least one day." : "Pace is measured over these days, so a weekday goal isn't behind on Saturday."}
-          </p>
+      <div className="grid gap-1.5">
+        <Label id="goal-color-label">Color</Label>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="goal-color-label" onKeyDown={radioArrows}>
+          {PALETTE.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={c === color}
+              aria-label={c}
+              tabIndex={c === color ? 0 : -1}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-full ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none",
+                c === color && "ring-2 ring-ring",
+              )}
+              style={{ background: c }}
+              onClick={() => setColor(c)}
+            >
+              {c === color && <Check className="size-4 text-white" />}
+            </button>
+          ))}
         </div>
-      )}
-      {kind === "min" && (
-        <div className="grid gap-1.5">
-          <Label id="goal-stat-label">Levels up</Label>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby="goal-stat-label">
-            {STATS.map((s) => {
-              const Icon = STAT_ICONS[s.id];
-              const on = s.id === shownStat;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setStat(s.id)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                    on && "border-foreground bg-accent font-medium",
-                  )}
-                >
-                  <Icon className="size-4 text-muted-foreground" aria-hidden />
-                  {s.name}
-                </button>
-              );
-            })}
+      </div>
+      <details className="group" open={goal?.kind === "max" || undefined}>
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+          More options
+          <span className="truncate text-xs">
+            {" "}
+            · {kind === "min" ? "at least" : "at most"}
+            {kind === "min" && `, ${statInfo(shownStat).name.toLowerCase()}`}
+          </span>
+        </summary>
+        <div className="mt-3 grid gap-4">
+          <div className="grid gap-1.5">
+            <Label id="goal-kind-label">Kind of target</Label>
+            <ToggleGroup type="single" variant="outline" value={kind} onValueChange={(v) => v && setKind(v as GoalKind)} aria-labelledby="goal-kind-label">
+              <ToggleGroupItem value="min" className="px-3">
+                At least
+              </ToggleGroupItem>
+              <ToggleGroupItem value="max" className="px-3">
+                At most
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
+          {kind === "min" && (
+            <div className="grid gap-1.5">
+              <Label>Spread over</Label>
+              <WeekdayPicker value={activeDays} onChange={setActiveDays} weekStartDay={settings.weekStartDay} label="Days this goal is worked on" />
+              <p className={cn("text-xs", activeDays === 0 ? "text-destructive" : "text-muted-foreground")}>
+                {activeDays === 0 ? "Pick at least one day." : "Pace is measured over these days, so a weekday goal isn't behind on Saturday."}
+              </p>
+            </div>
+          )}
+          {kind === "min" && (
+            <div className="grid gap-1.5">
+              <Label id="goal-stat-label">Levels up</Label>
+              <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby="goal-stat-label" onKeyDown={radioArrows}>
+                {STATS.map((s) => {
+                  const Icon = STAT_ICONS[s.id];
+                  const on = s.id === shownStat;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      tabIndex={on ? 0 : -1}
+                      onClick={() => setStat(s.id)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                        on && "border-foreground bg-accent font-medium",
+                      )}
+                    >
+                      <Icon className="size-4 text-muted-foreground" aria-hidden />
+                      {s.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {stat === null
+                  ? `Guessed from the name (${statInfo(shownStat).hint.toLowerCase()}). Pick another to change it.`
+                  : `${statInfo(stat).hint}. Time on this goal earns XP for this stat on the Quests page.`}
+              </p>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">
-            {stat === null
-              ? `Guessed from the name (${statInfo(shownStat).hint.toLowerCase()}). Pick another to change it.`
-              : `${statInfo(stat).hint}. Time on this goal earns XP for this stat on the Quests page.`}
+            {goal
+              ? `Target changes apply from week ${weekNumber(targetWeek)} on; earlier weeks keep theirs. Outcomes are added on the Goals page.`
+              : "The target applies from this week on and carries forward until you change it. Add outcomes on the Goals page."}
           </p>
         </div>
-      )}
-      <p className="text-xs text-muted-foreground">
-        {goal
-          ? `Target changes apply from week ${weekNumber(targetWeek)} on; earlier weeks keep theirs. Outcomes are added on the Goals page.`
-          : "The target applies from this week on and carries forward until you change it. Add outcomes on the Goals page."}
-      </p>
-      <DialogFooter className="items-center sm:justify-between">
+      </details>
+      {/* Stays in view when the folded options make the dialog scroll on a short window. */}
+      <DialogFooter className="sticky -bottom-4 items-center bg-popover sm:justify-between">
         {goal ? <GoalDangerZone goal={goal} onDone={onDone} /> : <span />}
         <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onDone}>

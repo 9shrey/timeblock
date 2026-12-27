@@ -108,6 +108,54 @@ describe("migrations", () => {
     await expect(old.batch([{ sql: "UPDATE goals SET stat = 'luck' WHERE id = 'g'" }])).rejects.toThrow(/CHECK/);
   });
 
+  it("upgrades v8 to v9: highlights sync, and the sync position starts over once", async () => {
+    const old = await createSqlJsDriver();
+    await old.execScript(MIGRATIONS.slice(0, 8).join("\n") + "\nPRAGMA user_version = 8;");
+    await old.batch([
+      { sql: "INSERT INTO sync_meta (key, value) VALUES ('seq', '42'), ('token', 't')" },
+      { sql: "INSERT INTO blocks (id, day, layer, start_minute, end_minute, created_at, updated_at) VALUES ('a', '2026-10-19', 'actual', 540, 600, 1, 1)" },
+      { sql: "DELETE FROM sync_outbox" },
+    ]);
+    await migrate(old);
+    // Rows of the new table that the old version pulled and skipped are fetched again.
+    expect(await old.select("SELECT key, value FROM sync_meta WHERE key IN ('seq', 'token') ORDER BY key")).toEqual([
+      { key: "seq", value: "0" },
+      { key: "token", value: "t" },
+    ]);
+    const v9 = new SqliteRepository(old);
+    expect((await v9.exportAll()).blocks.map((b) => b.id)).toEqual(["a"]);
+    const row = { day: "2026-10-19", text: "Moved house", goalId: "gone", createdAt: 1, updatedAt: 1 };
+    await v9.applyChanges([put("highlights", row)]);
+    expect((await v9.loadBase()).highlights).toEqual([row]);
+    expect(await old.select("SELECT tbl, key FROM sync_outbox")).toEqual([{ tbl: "highlights", key: "2026-10-19" }]);
+  });
+
+  it("a device that never synced has no sync position after upgrading either", async () => {
+    const old = await createSqlJsDriver();
+    await old.execScript(MIGRATIONS.slice(0, 8).join("\n") + "\nPRAGMA user_version = 8;");
+    await migrate(old);
+    expect(await old.select("SELECT value FROM sync_meta WHERE key = 'seq'")).toEqual([]);
+  });
+
+  it("refuses highlights that are empty, too long or not on a date", async () => {
+    const row = { day: "2026-10-19", text: "ok", goalId: null, createdAt: 1, updatedAt: 1 };
+    await expect(repo.applyChanges([put("highlights", { ...row, text: "" })])).rejects.toThrow(/CHECK/);
+    await expect(repo.applyChanges([put("highlights", { ...row, text: "x".repeat(201) })])).rejects.toThrow(/CHECK/);
+    await expect(repo.applyChanges([put("highlights", { ...row, day: "19 Oct" })])).rejects.toThrow(/CHECK/);
+    // Length is counted in characters, as in the import check, not in UTF-16 units.
+    await repo.applyChanges([put("highlights", { ...row, text: "🎉".repeat(200) })]);
+    expect((await repo.loadBase()).highlights).toHaveLength(1);
+  });
+
+  it("deleting a goal keeps its highlights", async () => {
+    await repo.applyChanges([
+      put("goals", goal("g")),
+      put("highlights", { day: "2026-10-19", text: "Long run", goalId: "g", createdAt: 1, updatedAt: 1 }),
+      del("goals", "g"),
+    ]);
+    expect((await repo.loadBase()).highlights.map((h) => h.text)).toEqual(["Long run"]);
+  });
+
   it("rejects malformed rows (v2 triggers)", async () => {
     await expect(repo.applyChanges([put("goals", goal("bad", { color: "blue" }))])).rejects.toThrow(/color/);
     await expect(repo.applyChanges([put("goals", goal("bad", { archivedOn: "19 Oct" }))])).rejects.toThrow(/archived_on/);
@@ -302,6 +350,10 @@ describe("SqliteRepository", () => {
         { day: "2026-10-19", items: [{ goalId: "g1", minutes: 45 }], rerolled: ["g2"], recappedAt: 5, createdAt: 1, updatedAt: 2 },
         { day: "2026-10-20", items: [], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 },
       ],
+      highlights: [
+        { day: "2026-10-19", text: "Wrote ten pages", goalId: "g1", createdAt: 1, updatedAt: 2 },
+        { day: "2026-10-20", text: "Saw the sea", goalId: null, createdAt: 1, updatedAt: 1 },
+      ],
     };
     await repo.applyChanges([put("blocks", block("stale"))]);
     await repo.replaceAll(data);
@@ -319,6 +371,8 @@ describe("SqliteRepository", () => {
     expect((await repo.loadBase()).calendarSubscriptions).toEqual(data.calendarSubscriptions);
     expect(out.dayQuests).toEqual(data.dayQuests);
     expect((await repo.loadBase()).dayQuests).toEqual(data.dayQuests);
+    expect(out.highlights).toEqual(data.highlights);
+    expect((await repo.loadBase()).highlights).toEqual(data.highlights);
     expect(await repo.loadActualIntervals()).toEqual([]);
   });
 

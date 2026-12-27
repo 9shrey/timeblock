@@ -11,9 +11,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { radioArrows } from "@/lib/radioArrows";
 import { periodRange, stepPeriod, type Period } from "@/domain/stats/periods";
 import { addDays, addMonths, formatDateLong, formatDateRange, formatMonthLong, weekdayLong, weekNumber, weekStartOf } from "@/domain/time/localDate";
 import { copyWeekPlan, redo, setSelectMode, undo } from "@/state/commands";
+import type { LocalDate } from "@/domain/types";
 import { isCalendarView, useStore, type CalendarView } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { RunningTimer } from "./RunningTimer";
@@ -25,8 +27,8 @@ export function stepCursor(direction: -1 | 1): void {
   const next =
     view === "stats"
       ? stepPeriod(statsPeriod, cursor, direction)
-      : view === "month"
-        ? addMonths(cursor, direction)
+      : view === "month" || view === "year"
+        ? addMonths(cursor, direction * (view === "year" ? 12 : 1))
         : addDays(cursor, direction * (view === "day" ? 1 : 7));
   useStore.setState({ cursor: next, selection: null });
 }
@@ -54,7 +56,7 @@ function IconButton({ label, shortcut, onClick, disabled, children }: { label: s
 /** A row of mutually exclusive options that reads as one control (Day | Week | Month). */
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string; shortcut?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex items-center rounded-lg bg-muted p-0.5" onKeyDown={radioArrows}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -62,6 +64,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           role="radio"
           aria-label={o.label}
           aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           title={o.shortcut ? `${o.label} (${o.shortcut})` : undefined}
           onClick={() => onChange(o.value)}
           className={cn(
@@ -80,6 +83,7 @@ const CALENDAR_VIEWS: { value: CalendarView; label: string; shortcut: string }[]
   { value: "day", label: "Day", shortcut: "D" },
   { value: "week", label: "Week", shortcut: "W" },
   { value: "month", label: "Month", shortcut: "M" },
+  { value: "year", label: "Year", shortcut: "Y" },
 ];
 
 const PERIODS: { value: Period; label: string }[] = [
@@ -152,6 +156,23 @@ function CalendarMenu({ view }: { view: CalendarView }) {
   );
 }
 
+/** The day's line from the Year view, beside the date in the Day view. Opens the year on that day. */
+function DayHighlight({ day }: { day: LocalDate }) {
+  const text = useStore((s) => s.data.highlights[day]?.text);
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      title={text}
+      aria-label={`Highlight: ${text}. Open the year`}
+      onClick={() => useStore.setState({ view: "year", cursor: day, selection: null })}
+      className="ml-1 min-w-0 max-w-[22rem] truncate rounded-sm px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      {text}
+    </button>
+  );
+}
+
 function StatsTitle() {
   const period = useStore((s) => s.statsPeriod);
   const cursor = useStore((s) => s.cursor);
@@ -187,9 +208,16 @@ export function TopBar() {
       {isCalendarView(view) && (
         <>
           <Stepper unit={view} />
-          <Title sub={view === "month" ? undefined : `W${week}`}>
-            {view === "day" ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}` : view === "month" ? formatMonthLong(cursor) : formatDateRange(weekStart, addDays(weekStart, 6))}
+          <Title sub={view === "day" || view === "week" ? `W${week}` : undefined}>
+            {view === "day"
+              ? `${weekdayLong(cursor)}, ${formatDateLong(cursor)}`
+              : view === "month"
+                ? formatMonthLong(cursor)
+                : view === "year"
+                  ? cursor.slice(0, 4)
+                  : formatDateRange(weekStart, addDays(weekStart, 6))}
           </Title>
+          {view === "day" && <DayHighlight day={cursor} />}
           <div className="flex-1" />
           <Segmented label="Calendar view" value={view} options={CALENDAR_VIEWS} onChange={(v) => useStore.setState({ view: v, selection: null })} />
         </>
@@ -211,7 +239,7 @@ export function TopBar() {
       <IconButton label="Redo" shortcut="Ctrl+Shift+Z" onClick={redo} disabled={!canRedo}>
         <Redo2 />
       </IconButton>
-      {isCalendarView(view) && <CalendarMenu view={view} />}
+      {isCalendarView(view) && view !== "year" && <CalendarMenu view={view} />}
     </header>
   );
 }

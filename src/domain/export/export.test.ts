@@ -103,6 +103,7 @@ const empty = (): ExportData => ({
   weekNotes: [],
   calendarSubscriptions: [],
   dayQuests: [],
+  highlights: [],
 });
 
 /** A realistic data set with Monday weeks. */
@@ -124,6 +125,10 @@ const sample = (): ExportData => ({
     { id: "s1", name: "Work", url: "https://calendar.google.com/calendar/ical/x/private-abc/basic.ics", createdAt: 1, updatedAt: 1 },
   ],
   dayQuests: [{ day: "2026-10-19", items: [{ goalId: "g1", minutes: 30 }], rerolled: [], recappedAt: null, createdAt: 1, updatedAt: 1 }],
+  highlights: [
+    { day: "2026-10-20", text: "Moved into the new flat 🎉", goalId: null, createdAt: 1, updatedAt: 2 },
+    { day: "2025-10-20", text: "Started the thesis", goalId: "g1", createdAt: 1, updatedAt: 1 },
+  ],
 });
 
 const fileText = (data: ExportData) => serializeExport(toExportFile(data, meta));
@@ -157,6 +162,7 @@ describe("toExportFile / serializeExport", () => {
     expect(f.weekNotes.map((n) => n.weekStart)).toEqual(["2026-10-12", "2026-10-19"]);
     expect(f.settings.map((s) => s.key)).toEqual(["snapMinutes", "weekStartDay"]);
     expect(f.calendarSubscriptions.map((s) => s.id)).toEqual(["s1", "s2"]);
+    expect(f.highlights.map((h) => h.day)).toEqual(["2025-10-20", "2026-10-20"]);
   });
 
   it("uses a stable key order regardless of input key order", () => {
@@ -180,6 +186,7 @@ describe("toExportFile / serializeExport", () => {
       "weekNotes",
       "calendarSubscriptions",
       "dayQuests",
+      "highlights",
     ]);
   });
 
@@ -233,6 +240,7 @@ describe("parseImportFile", () => {
       weekNotes: 2,
       calendarSubscriptions: 2,
       dayQuests: 1,
+      highlights: 2,
     });
     // And re-exporting the parsed data gives the same bytes.
     expect(fileText(r.data)).toBe(fileText(sample()));
@@ -256,6 +264,28 @@ describe("parseImportFile", () => {
     const r = expectOk(parseImportFile(JSON.stringify(file)));
     expect(r.data.goals.map((g) => g.stat)).toEqual([null, null]);
     expect(r.data.dayQuests).toEqual([]);
+  });
+
+  it("defaults highlights to none for files from before they existed", () => {
+    const file = JSON.parse(fileText(sample())) as { highlights?: unknown };
+    delete file.highlights;
+    expect(expectOk(parseImportFile(JSON.stringify(file))).data.highlights).toEqual([]);
+  });
+
+  it("keeps a highlight whose goal is missing, without its colour or a warning", () => {
+    const data = { ...sample(), highlights: [{ day: "2026-10-19", text: "Big day", goalId: "nope", createdAt: 1, updatedAt: 1 }] };
+    const r = expectOk(parseImportFile(fileText(data)));
+    expect(r.data.highlights).toEqual([{ day: "2026-10-19", text: "Big day", goalId: null, createdAt: 1, updatedAt: 1 }]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("rejects highlights the database would refuse", () => {
+    const row = { day: "2026-10-19", text: "ok", goalId: null, createdAt: 1, updatedAt: 1 };
+    const errors = (highlights: unknown[]) => expectErr(parseImportFile(rawFile({ ...toExportFile(sample(), meta), highlights }, { version: 4 }))).join("; ");
+    expect(errors([{ ...row, text: "" }])).toMatch(/highlights\[0\]\.text/);
+    expect(errors([{ ...row, text: "x".repeat(201) }])).toMatch(/highlights\[0\]\.text/);
+    expect(errors([{ ...row, day: "2026-02-30" }])).toMatch(/highlights\[0\]\.day/);
+    expect(errors([row, { ...row, text: "again" }])).toMatch(/highlights: duplicate key "2026-10-19"/);
   });
 
   it("drops quests whose goal is missing, keeping the day", () => {

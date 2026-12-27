@@ -36,10 +36,11 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 | ⚔️ **Quests** | The home view. Up to three small daily quests for the goals your plan doesn't cover, cleared in one click or with a timer. Logged time earns XP, levels a stat per goal (Gym → Strength, Read → Wisdom) and keeps a streak with freezes. A morning and evening check-in reach you from the tray. |
 | 🗓️ **Plan \| Actual day view** | Drag to create, move and resize blocks. `Shift` snaps to 5 minutes, `Ctrl` copies. Overlapping blocks sit side by side. |
 | 👻 **Ghosts** | Every plan block shows up dashed in the Actual lane until you confirm it (`a`) or skip it (`s`). Drag a ghost to log it at a different time. *Confirm rest of day* (`Shift+A`) logs every past ghost around whatever you already logged. Unconfirmed time never counts as actual, so your numbers stay honest. |
-| 📅 **Calendar** | One tab, three views: Day, Week (Plan \| Actual split for past days; drag blocks across days) and Month. |
+| 📅 **Calendar** | One tab, four views: Day, Week (Plan \| Actual split for past days; drag blocks across days), Month (what was logged, then the plan ahead) and Year. |
+| ✨ **Year** | One line a day for what was worth remembering, shown in place on a year of day numbers (`y`). Type "14 mar moved into the new flat", click a day, or pick from what the day held. Type a month's name to jump to it, find a line with `Ctrl+K`, or export the year as plain text. Today's line is on Quests, with one from a year (or a month) ago. |
 | 🎯 **Goals** | Weekly targets, either *at least* (Thesis ≥ 15 h) or *at most* (Social ≤ 3 h), measured by time or by tasks done. Targets carry forward until you change them; past weeks never change. Each goal has a weekly outcome checklist with carry-over. |
 | 📊 **Stats** | Time logged, XP, quests and active days for a week, month, year or all time, time per goal, and records (`s`). The week view doubles as the weekly review: status per goal and a reflection note. A week budget panel sits beside the calendar (`Ctrl+B`). |
-| 🛟 **Safe by default** | Undo/redo for everything, command palette (`Ctrl+K`), daily automatic backups, JSON export/import. |
+| 🛟 **Safe by default** | Undo/redo for everything, command palette (`Ctrl+K`: "gym 45" logs time, "start gym" starts a timer, "14 mar" goes to a day), daily automatic backups, JSON export/import. |
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -68,7 +69,7 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 | Keys | Action |
 |---|---|
 | `q` `c` `g` `s` | Quests, Calendar, Goals, Stats |
-| `d` `w` `m` | Calendar by day, week, month |
+| `d` `w` `m` `y` | Calendar by day, week, month, year |
 | `t`, `[`, `]` | Today, previous, next |
 | `Ctrl+K` | Command palette |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
@@ -80,6 +81,7 @@ no account needed and no telemetry. Optional sync between your computers uses a 
 | `a` / `s` | Confirm / skip the selected plan block or ghost |
 | `Shift+A` | Confirm the rest of the day as planned |
 | `Esc` | Cancel a drag, close the editor, clear the selection |
+| `←` `→` `↑` `↓` | Move between days in the Year view (`Enter` writes the day's line) |
 | `?` | Show all shortcuts |
 
 ## Install
