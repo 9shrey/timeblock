@@ -38,7 +38,7 @@ import {
   stopTimer,
   updateBlockFields,
 } from "./commands";
-import { applyImport, exportJson, pickImportFile } from "./dataCommands";
+import { applyImport, exportHighlightsText, exportJson, pickImportFile } from "./dataCommands";
 import {
   addChecklistItem,
   carryOverItems,
@@ -345,6 +345,16 @@ describe("keyboard shortcuts", () => {
     press("]");
     press("]");
     expect(useStore.getState().cursor).toBe("2027-10-21");
+  });
+});
+
+describe("highlights export", () => {
+  it("saves a year's lines as a text file", async () => {
+    await exportHighlightsText(2026);
+    const call = platform.saveTextFile.mock.calls.at(-1)!;
+    expect(call[0]).toBe("timeblock-highlights-2026.txt");
+    expect(call[1]).toMatch(/^2026\n\n.+ {2}.+\n/);
+    expect(call[1]).toContain("Finished the related-work section");
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, CalendarDays, CheckCheck, Download, LayoutTemplate, Play, Target } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCheck, Download, LayoutTemplate, Play, Sparkles, Target } from "lucide-react";
 import { toast } from "sonner";
 import {
   CommandDialog,
@@ -11,7 +11,8 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { readCommand, type TypedCommand } from "@/domain/command";
-import { formatDayLabel, formatDuration } from "@/domain/time/localDate";
+import { searchHighlights } from "@/domain/highlights";
+import { formatDateLong, formatDayLabel, formatDuration } from "@/domain/time/localDate";
 import { confirmRestOfDay, runningGoalId, setGoal, undo } from "@/state/commands";
 import { logQuest, toggleQuestTimer } from "@/state/gameCommands";
 import { exportJson } from "@/state/dataCommands";
@@ -57,6 +58,8 @@ export function CommandPalette() {
   const matches = (label: string) => q === "" || label.toLowerCase().includes(q);
   const nowDay = useStore((s) => s.now.day);
   const typed = readCommand(search, goals.filter((g) => !g.archivedOn), nowDay);
+  const allHighlights = useStore((s) => s.data.highlights);
+  const highlightHits = q.length >= 2 ? searchHighlights(allHighlights, q) : [];
 
   const run = (fn: () => void) => {
     fn();
@@ -71,7 +74,7 @@ export function CommandPalette() {
   const showExport = matches("export json");
   const showNoGoal = matches("no goal");
   const anyMatch =
-    typed.length > 0 || showToday || matchingViews.length > 0 || showConfirm || matchingTemplates.length > 0 || (!!sel && (matchingGoals.length > 0 || showNoGoal)) || showExport;
+    typed.length > 0 || highlightHits.length > 0 || showToday || matchingViews.length > 0 || showConfirm || matchingTemplates.length > 0 || (!!sel && (matchingGoals.length > 0 || showNoGoal)) || showExport;
 
   return (
     <CommandDialog
@@ -93,6 +96,17 @@ export function CommandPalette() {
               <CommandItem key={commandKey(c)} value={commandKey(c)} onSelect={() => run(() => runTyped(c))}>
                 {c.kind === "date" ? <CalendarDays /> : c.kind === "start" ? <Play /> : <span className="size-2.5 rounded-full" style={{ background: c.goal.color }} />}
                 {commandLabel(c)}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {highlightHits.length > 0 && (
+          <CommandGroup heading="Highlights">
+            {highlightHits.map((h) => (
+              <CommandItem key={h.day} value={`highlight:${h.day}`} onSelect={() => run(() => useStore.setState({ view: "year", cursor: h.day, selection: null }))}>
+                <Sparkles />
+                <span className="truncate">{h.text}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{formatDateLong(h.day)}</span>
               </CommandItem>
             ))}
           </CommandGroup>

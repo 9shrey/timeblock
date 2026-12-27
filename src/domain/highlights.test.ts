@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { cleanHighlight, countInYear, HIGHLIGHT_MAX, highlightChanges, memoryFor, readEntry, suggestHighlights, type SuggestInput } from "./highlights";
+import { cleanHighlight, countInYear, HIGHLIGHT_MAX, highlightChanges, highlightsAsText, memoryFor, readEntry, searchHighlights, suggestHighlights, type SuggestInput } from "./highlights";
 import { testEnv } from "./env";
 import { addDays } from "./time/localDate";
 import type { Block, Goal, Highlight, LocalDate } from "./types";
@@ -184,6 +184,13 @@ describe("readEntry", () => {
     expect(readEntry("31 feb hmm", today, 2026, {})).toEqual({ kind: "no-date" });
   });
 
+  it("reads a month's name on its own as a jump", () => {
+    expect(readEntry("march", today, 2026, {})).toEqual({ kind: "month", month: 3 });
+    expect(readEntry(" Sep ", today, 2026, {})).toEqual({ kind: "month", month: 9 });
+    expect(readEntry("ma", today, 2026, {})).toEqual({ kind: "no-date" });
+    expect(readEntry("mar 14", today, 2026, {})).toEqual({ kind: "no-text", day: "2026-03-14" });
+  });
+
   it("refuses days that haven't happened", () => {
     expect(readEntry("28 dec party", today, 2026, {})).toEqual({ kind: "future", day: "2026-12-28" });
     expect(readEntry("tomorrow party", today, 2026, {})).toEqual({ kind: "future", day: "2026-12-27" });
@@ -201,5 +208,23 @@ describe("countInYear", () => {
     const all = byDay(highlight("2025-12-31"), highlight("2026-01-01"), highlight("2026-12-26"));
     expect(countInYear(all, 2026)).toBe(2);
     expect(countInYear(all, 2024)).toBe(0);
+  });
+});
+
+describe("searchHighlights", () => {
+  const all = byDay(highlight("2026-03-14", "Moved into the new flat"), highlight("2026-05-01", "New bike"), highlight("2025-01-02", "Flat tyre on the new bike"));
+
+  it("finds every word, newest first", () => {
+    expect(searchHighlights(all, "new").map((h) => h.day)).toEqual(["2026-05-01", "2026-03-14", "2025-01-02"]);
+    expect(searchHighlights(all, "BIKE new").map((h) => h.day)).toEqual(["2026-05-01", "2025-01-02"]);
+    expect(searchHighlights(all, "flat", 1).map((h) => h.day)).toEqual(["2026-03-14"]);
+    expect(searchHighlights(all, "  ")).toEqual([]);
+  });
+});
+
+describe("highlightsAsText", () => {
+  it("lists one year's days in order", () => {
+    const all = byDay(highlight("2026-05-01", "New bike"), highlight("2026-03-14", "Moved into the new flat"), highlight("2025-01-02", "Other year"));
+    expect(highlightsAsText(all, 2026)).toBe("2026\n\nSat 14 Mar  Moved into the new flat\nFri 1 May  New bike\n");
   });
 });

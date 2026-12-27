@@ -12,12 +12,14 @@ All notable changes to this project are documented here. The format follows
   write the line (Enter or a click away keeps it, Esc leaves it), pick one of the day's rarer
   events or blocks in one click, or open the day. The entry line at the top takes "14 mar moved
   into the new flat", shows which day that is, asks before replacing a line and refuses days
-  still to come. Arrow keys move between days.
+  still to come. Arrow keys move between days, and typing a month's name ("march") jumps to it.
+  **Export as text** saves the year's lines as a plain text file, one line a day.
 - **Today's highlight on Quests**, with one-click suggestions, and a line from before that comes
   back: a year, six, three or one month ago today, or an older day.
-- **Make it the day's highlight** in a block's right-click menu.
+- **Make it the day's highlight** in a block's right-click menu. The Day view shows the day's
+  highlight beside the date.
 - The command palette understands plain words: "gym 45" logs 45 minutes on Gym, "start gym"
-  starts a timer, "14 mar" or "yesterday" goes to that day.
+  starts a timer, "14 mar" or "yesterday" goes to that day. It also finds highlights by their words.
 - An empty app starts with a short "What do you want more time for?" list on Quests and Goals.
 - Undo on the "Logged" toast.
 - **Stats (`s`)**: time logged, XP, quests cleared and active days for a week, a month, a year,

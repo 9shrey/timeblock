@@ -66,6 +66,13 @@ describe("Year view (native)", () => {
     await expect($("h1")).toHaveText(expect.stringContaining("21 Oct 2026"));
   });
 
+  it("jumps to a month typed on its own", async () => {
+    await $('input[aria-label="Add a day"]').setValue("march");
+    await waitForText(SLOT, "Enter jumps to March");
+    await key("Enter");
+    expect(await browser.execute(() => document.activeElement?.getAttribute("aria-label"))).toBe("Sunday 1 March 2026");
+  });
+
   it("steps a year with [ and ]", async () => {
     await key("[");
     await waitForText("h1", "2025");
@@ -105,6 +112,26 @@ describe("Highlights elsewhere (native)", () => {
     expect(text).not.toMatch(/P \d+h · A/);
     await expect($('button[aria-label^="Open 2026-10-19 in Day view"]')).toHaveAttribute("aria-label", "Open 2026-10-19 in Day view: Finished the related-work section");
     await snap("month");
+  });
+});
+
+describe("Highlights in the Day view and the palette (native)", () => {
+  beforeEach(async () => {
+    await openSeeded();
+  });
+
+  it("the Day view shows the day's highlight beside the date", async () => {
+    await key("[");
+    await key("[");
+    await expect($('header button[aria-label^="Highlight: Finished the related-work section"]')).toBeDisplayed();
+  });
+
+  it("Ctrl+K finds a highlight and opens the year on it", async () => {
+    await key("Control", "k");
+    await $('[role="combobox"]').setValue("river");
+    await $('[role="option"]*=Dinner at the new place by the river').click();
+    await waitForText("h1", "2026");
+    await expect(yearDay("Thursday 1 October 2026")).toBeDisplayed();
   });
 });
 

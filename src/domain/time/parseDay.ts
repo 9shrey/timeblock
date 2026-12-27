@@ -21,6 +21,12 @@ function monthNumber(word: string): number | null {
   return i < 0 ? null : i + 1;
 }
 
+/** 1–12 when the whole of `text` is a month's name or its first three letters or more, else null. */
+export function monthFromName(text: string): number | null {
+  const w = text.trim().replace(/\.$/, "");
+  return /^[a-z]{3,9}$/i.test(w) ? monthNumber(w) : null;
+}
+
 /** A day named by a word; a weekday is the latest one, today included ("last friday" is never today). */
 function namedDay(word: string, today: LocalDate, last: boolean): LocalDate | null {
   if (!last && word === "today") return today;

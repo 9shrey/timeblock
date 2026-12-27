@@ -4,8 +4,8 @@
  */
 import { del, put } from "./changes";
 import type { IcsEvent } from "./ics/parse";
-import { addDays, addMonths, diffDays, formatDateLong, formatDayMonth, formatDuration, parseLocalDate } from "./time/localDate";
-import { parseLeadingDay } from "./time/parseDay";
+import { addDays, addMonths, diffDays, formatDateLong, formatDayLabel, formatDayMonth, formatDuration, parseLocalDate } from "./time/localDate";
+import { monthFromName, parseLeadingDay } from "./time/parseDay";
 import type { Block, ChangeSet, Env, Goal, Highlight, LocalDate, Now } from "./types";
 
 /** In characters, as the database counts them. */
@@ -162,6 +162,8 @@ export function suggestHighlights({ day, now, goals, blocks, events }: SuggestIn
 
 export type Entry =
   | { kind: "empty" }
+  /** Just a month's name: jump to it. */
+  | { kind: "month"; month: number }
   /** Text that doesn't start with a date. */
   | { kind: "no-date" }
   | { kind: "future"; day: LocalDate }
@@ -176,6 +178,8 @@ export type Entry =
  */
 export function readEntry(input: string, today: LocalDate, year: number, highlights: Readonly<Record<LocalDate, Highlight>>): Entry {
   if (!input.trim()) return { kind: "empty" };
+  const month = monthFromName(input);
+  if (month !== null) return { kind: "month", month };
   const lead = parseLeadingDay(input, today, year);
   if (!lead) return { kind: "no-date" };
   if (lead.day > today) return { kind: "future", day: lead.day };
@@ -189,4 +193,25 @@ export function readEntry(input: string, today: LocalDate, year: number, highlig
 export function countInYear(highlights: Readonly<Record<LocalDate, Highlight>>, year: number): number {
   const prefix = `${year}-`;
   return Object.keys(highlights).filter((d) => d.startsWith(prefix)).length;
+}
+
+/** Highlights whose text has every word of `query`, newest first. Empty for an empty query. */
+export function searchHighlights(highlights: Readonly<Record<LocalDate, Highlight>>, query: string, limit = 6): Highlight[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return Object.values(highlights)
+    .filter((h) => {
+      const text = h.text.toLowerCase();
+      return words.every((w) => text.includes(w));
+    })
+    .sort((a, b) => (a.day < b.day ? 1 : -1))
+    .slice(0, limit);
+}
+
+/** A year's highlights as plain text: the year, then one "Sat 14 Mar  Moved into the new flat" line a day. */
+export function highlightsAsText(highlights: Readonly<Record<LocalDate, Highlight>>, year: number): string {
+  const days = Object.values(highlights)
+    .filter((h) => h.day.startsWith(`${year}-`))
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
+  return [`${year}`, "", ...days.map((h) => `${formatDayLabel(h.day)}  ${h.text}`), ""].join("\n");
 }

@@ -48,6 +48,13 @@ describe("CommandPalette", () => {
     expect(useStore.getState()).toMatchObject({ cursor: "2026-03-14", view: "day" });
   });
 
+  it("finds highlights and opens the year on one", () => {
+    render(<CommandPalette />);
+    type("river");
+    fireEvent.click(option("Dinner at the new place by the river"));
+    expect(useStore.getState()).toMatchObject({ view: "year", cursor: "2026-10-01" });
+  });
+
   it("offers the year view", () => {
     render(<CommandPalette />);
     type("year");

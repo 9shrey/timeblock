@@ -5,12 +5,14 @@
  * the calendar's cursor, which would load weeks and write routines for every day passed.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { countInYear, readEntry, type Entry } from "@/domain/highlights";
 import { addDays, addMonths, dayOfWeek, formatYMD, MONTH_LONG, parseLocalDate } from "@/domain/time/localDate";
 import type { Goal, Highlight, LocalDate } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { exportHighlightsText } from "@/state/dataCommands";
 import { setHighlight } from "@/state/highlightCommands";
 import { useStore } from "@/state/store";
 import { DayPopover } from "./DayPopover";
@@ -42,6 +44,8 @@ function slotFor(entry: Entry, year: number, empty: boolean, confirming: boolean
       return { text: empty ? "A rough date is fine" : "", warn: false };
     case "no-date":
       return { text: "Start with a date", warn: false };
+    case "month":
+      return { text: `Enter jumps to ${MONTH_LONG[entry.month - 1]}`, warn: false };
     case "future":
       return { text: `${shortDay(entry.day, year)} is still to come`, warn: true };
     case "no-text":
@@ -62,7 +66,21 @@ function lastLive(year: number, today: LocalDate): LocalDate | null {
   return parseLocalDate(today).y === year ? today : null;
 }
 
-function EntryLine({ year, today, highlights, empty, onRing }: { year: number; today: LocalDate; highlights: Readonly<Record<LocalDate, Highlight>>; empty: boolean; onRing: (day: LocalDate | null) => void }) {
+function EntryLine({
+  year,
+  today,
+  highlights,
+  empty,
+  onRing,
+  onJump,
+}: {
+  year: number;
+  today: LocalDate;
+  highlights: Readonly<Record<LocalDate, Highlight>>;
+  empty: boolean;
+  onRing: (day: LocalDate | null) => void;
+  onJump: (month: number) => void;
+}) {
   const [text, setText] = useState("");
   const [confirming, setConfirming] = useState<LocalDate | null>(null);
   const entry = readEntry(text, today, year, highlights);
@@ -72,6 +90,11 @@ function EntryLine({ year, today, highlights, empty, onRing }: { year: number; t
   useEffect(() => onRing(ringDay), [ringDay, onRing]);
 
   const submit = () => {
+    if (entry.kind === "month") {
+      setText("");
+      onJump(entry.month);
+      return;
+    }
     if (entry.kind !== "ready") return;
     if (entry.replaces && confirming !== entry.day) {
       setConfirming(entry.day);
@@ -233,11 +256,22 @@ export function YearView() {
 
   const find = (day: LocalDate) => gridRef.current?.querySelector<HTMLElement>(`[data-day="${day}"]`) ?? null;
 
-  // Today (or the ringed day) in view without jumping when it already is.
+  // The ringed day, else the cursor's (a palette search lands there), in view without jumping when it already is.
   useEffect(() => {
-    const target = (ring && find(ring)) || (year === nowYear ? gridRef.current?.querySelector<HTMLElement>(`[data-day="${today}"]`) : null);
+    const target = (ring && find(ring)) || gridRef.current?.querySelector<HTMLElement>(`[data-day="${cursor}"]`);
     target?.scrollIntoView?.({ block: "nearest" });
-  }, [ring, year, nowYear, today]);
+  }, [ring, cursor]);
+
+  /** Scrolls a month into view and puts focus on its first day that has happened. */
+  const jump = (month: number) => {
+    gridRef.current?.querySelector<HTMLElement>(`[data-month="${month}"]`)?.scrollIntoView?.({ block: "center" });
+    const first = formatYMD({ y: year, m: month, d: 1 });
+    const el = find(first);
+    if (el) {
+      setFocusDay(first);
+      el.focus({ preventScroll: true });
+    }
+  };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>("[data-day]")?.dataset.day;
@@ -252,15 +286,22 @@ export function YearView() {
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto">
       <section className="mx-auto max-w-[76rem] px-8 pt-6 pb-8">
-        <h2 className="text-2xl font-semibold tracking-tight">{heading(count, year, nowYear)}</h2>
-        <EntryLine year={year} today={today} highlights={highlights} empty={count === 0} onRing={setRing} />
+        <div className="flex items-baseline gap-4">
+          <h2 className="mr-auto text-2xl font-semibold tracking-tight">{heading(count, year, nowYear)}</h2>
+          {count > 0 && (
+            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void exportHighlightsText(year)}>
+              <Download /> Export as text
+            </Button>
+          )}
+        </div>
+        <EntryLine year={year} today={today} highlights={highlights} empty={count === 0} onRing={setRing} onJump={jump} />
         <div ref={gridRef} role="grid" aria-label={`Highlights of ${year}`} className="mt-1 grid gap-y-2.5" onKeyDown={onKeyDown}>
           {MON.map((mon, i) => {
             const m = i + 1;
             const n = daysIn(year, m);
             const monthFuture = formatYMD({ y: year, m, d: 1 }) > today;
             return (
-              <div key={mon} role="row" className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
+              <div key={mon} role="row" data-month={m} className="grid scroll-mt-14 grid-cols-[2.5rem_minmax(0,1fr)]">
                 <span role="rowheader" aria-label={MONTH_LONG[i]} className={cn("text-sm leading-6 font-medium", monthFuture && "text-muted-foreground/45")}>
                   {mon}
                 </span>

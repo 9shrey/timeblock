@@ -142,3 +142,23 @@ describe("YearView popover", () => {
     expect(highlights()["2026-10-19"]).toBeUndefined();
   });
 });
+
+describe("YearView extras", () => {
+  it("jumps to a month typed on its own", () => {
+    render(<YearView />);
+    fireEvent.change(entry(), { target: { value: "march" } });
+    expect(slot()).toBe("Enter jumps to March");
+    fireEvent.submit(entry().form!);
+    expect(document.activeElement).toBe(day(/^Sunday 1 March 2026/));
+    expect(entry().value).toBe("");
+  });
+
+  it("offers the year as text once it has a line", () => {
+    render(<YearView />);
+    expect(screen.getByRole("button", { name: "Export as text" })).toBeTruthy();
+    cleanup();
+    act(() => useStore.setState({ cursor: "2024-05-01" }));
+    render(<YearView />);
+    expect(screen.queryByRole("button", { name: "Export as text" })).toBeNull();
+  });
+});

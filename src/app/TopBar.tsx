@@ -15,6 +15,7 @@ import { radioArrows } from "@/lib/radioArrows";
 import { periodRange, stepPeriod, type Period } from "@/domain/stats/periods";
 import { addDays, addMonths, formatDateLong, formatDateRange, formatMonthLong, weekdayLong, weekNumber, weekStartOf } from "@/domain/time/localDate";
 import { copyWeekPlan, redo, setSelectMode, undo } from "@/state/commands";
+import type { LocalDate } from "@/domain/types";
 import { isCalendarView, useStore, type CalendarView } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { RunningTimer } from "./RunningTimer";
@@ -155,6 +156,23 @@ function CalendarMenu({ view }: { view: CalendarView }) {
   );
 }
 
+/** The day's line from the Year view, beside the date in the Day view. Opens the year on that day. */
+function DayHighlight({ day }: { day: LocalDate }) {
+  const text = useStore((s) => s.data.highlights[day]?.text);
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      title={text}
+      aria-label={`Highlight: ${text}. Open the year`}
+      onClick={() => useStore.setState({ view: "year", cursor: day, selection: null })}
+      className="ml-1 min-w-0 max-w-[22rem] truncate rounded-sm px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      {text}
+    </button>
+  );
+}
+
 function StatsTitle() {
   const period = useStore((s) => s.statsPeriod);
   const cursor = useStore((s) => s.cursor);
@@ -199,6 +217,7 @@ export function TopBar() {
                   ? cursor.slice(0, 4)
                   : formatDateRange(weekStart, addDays(weekStart, 6))}
           </Title>
+          {view === "day" && <DayHighlight day={cursor} />}
           <div className="flex-1" />
           <Segmented label="Calendar view" value={view} options={CALENDAR_VIEWS} onChange={(v) => useStore.setState({ view: v, selection: null })} />
         </>
