@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+This version upgrades your data on first launch (for day highlights), so 0.5.0 and older
+can't open it afterwards. The app backs up your data before the upgrade.
+
 ### Added
 - **Year view (`y`)**, the calendar's fourth mode: each month is a line of day numbers, and a
   day worth remembering shows its line in place, with its goal's colour. Click a past day to
