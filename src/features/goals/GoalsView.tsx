@@ -16,6 +16,7 @@ import { STAT_ICONS } from "@/features/quests/parts";
 import { useDragReorder } from "./useDragReorder";
 import { Checklist } from "./Checklist";
 import { GoalDialog } from "./GoalDialog";
+import { QuickStart } from "./QuickStart";
 import { progressText, StatusChip, unconfirmedText } from "./GoalProgress";
 import { dailyPaceHint, TargetInput } from "./TargetInput";
 
@@ -148,7 +149,12 @@ export function GoalsView() {
           </Button>
         </header>
 
-        {active.length === 0 && (
+        {goals.length === 0 && (
+          <div className="mt-4">
+            <QuickStart />
+          </div>
+        )}
+        {goals.length > 0 && active.length === 0 && (
           <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
             No goals yet. Create one with a weekly target, outcomes, or both, then tag blocks with it (keys 1–9 on a selected block).
           </div>

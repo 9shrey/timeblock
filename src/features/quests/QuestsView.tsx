@@ -4,9 +4,10 @@
  * evening on, a wrap-up asks about today's plan blocks so nothing needs a separate review.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Check, Flame, Play, Plus, Shuffle, Snowflake, Square } from "lucide-react";
+import { Check, Flame, Play, Shuffle, Snowflake, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ghostsOf } from "@/domain/blocks/reconcile";
 import { MAX_REROLLS, WRAP_UP_FROM_MINUTE, rerollTarget, type QuestProgress } from "@/domain/game/quests";
@@ -14,14 +15,18 @@ import { statInfo, statOf } from "@/domain/game/stats";
 import type { DayMark, Streak } from "@/domain/game/streak";
 import { XP_RULES, type Character } from "@/domain/game/xp";
 import { formatDuration, formatMinuteRange, weekdayShort } from "@/domain/time/localDate";
-import type { Goal } from "@/domain/types";
+import { HIGHLIGHT_MAX, memoryFor } from "@/domain/highlights";
+import type { Goal, LocalDate } from "@/domain/types";
 import { cn } from "@/lib/utils";
-import { confirm, skip } from "@/state/commands";
+import { confirm, skip, undo } from "@/state/commands";
 import { useGame, type GameView } from "@/state/game";
 import { ensureTodayQuests, finishQuest, finishRecap, logQuest, rerollQuest, toggleQuestTimer } from "@/state/gameCommands";
 import { activeGoals, blocksOn, weekOf } from "@/state/selectors";
 import { useStore } from "@/state/store";
+import { setHighlight, useHighlight, useSuggestions } from "@/state/highlightCommands";
 import { useUi } from "@/state/ui";
+import { QuickStart } from "../goals/QuickStart";
+import { NO_GOAL_COLOR } from "../timeline/BlockView";
 import { chime } from "./juice";
 import { STAT_ICONS } from "./parts";
 
@@ -46,11 +51,15 @@ export function QuestsView() {
           <>
             <TodayQuests game={game} />
             <QuickLog />
+            <TodayHighlight />
             <WrapUp game={game} />
             <StatsPanel character={game.character} />
           </>
         ) : (
-          <NoGoals />
+          <>
+            <QuickStart />
+            <TodayHighlight />
+          </>
         )}
       </div>
     </div>
@@ -223,7 +232,6 @@ function QuestCard({
   return (
     <li
       data-quest-goal={q.goalId}
-      className="group"
       aria-label={`${q.goal.name}: ${formatDuration(q.done)} of ${formatDuration(q.minutes)}${q.cleared ? ", cleared" : ""}`}
     >
       <div className="flex min-h-9 items-center gap-3">
@@ -248,7 +256,7 @@ function QuestCard({
             <>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <span>
                     <Button variant="ghost" size="icon" aria-label="Swap this quest" disabled={!canReroll} onClick={onReroll}>
                       <Shuffle />
                     </Button>
@@ -313,7 +321,7 @@ function QuickLog() {
     if (!picked) return;
     if (logQuest(picked.id, minutes)) {
       if (settings.sounds) chime("log");
-      toast(`Logged ${formatDuration(minutes)} of ${picked.name}`);
+      toast(`Logged ${formatDuration(minutes)} of ${picked.name}`, { action: { label: "Undo", onClick: undo } });
     }
     setPicked(null);
   };
@@ -457,13 +465,74 @@ function StatsPanel({ character }: { character: Character }) {
   );
 }
 
-function NoGoals() {
+// --- today's highlight ---------------------------------------------------------------------
+
+/** The one line worth remembering about today, and one from before that comes back. */
+function TodayHighlight() {
+  const today = useStore((s) => s.now.day);
+  const existing = useHighlight(today);
+  const highlights = useStore((s) => s.data.highlights);
+  const memory = useMemo(() => memoryFor(highlights, today), [highlights, today]);
   return (
-    <section>
-      <p className="text-sm text-muted-foreground">Add a goal with a weekly target to get a small quest for it each day.</p>
-      <Button className="mt-3" size="sm" variant="outline" onClick={() => useStore.setState({ view: "goals" })}>
-        <Plus /> Add a goal
-      </Button>
+    <section aria-labelledby="highlight-heading">
+      <SectionLabel id="highlight-heading">Today's highlight</SectionLabel>
+      {/* A new key when the line changes elsewhere (undo, the Year view) starts the field over. */}
+      <HighlightField key={`${today}:${existing?.text ?? ""}`} day={today} saved={existing?.text ?? ""} />
+      {memory && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          <button
+            type="button"
+            className="rounded-sm text-left hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            title="Open the year"
+            onClick={() => useStore.setState({ view: "year", cursor: memory.highlight.day, selection: null })}
+          >
+            {memory.when}: <span className="text-foreground">{memory.highlight.text}</span>
+          </button>
+        </p>
+      )}
     </section>
+  );
+}
+
+function HighlightField({ day, saved }: { day: LocalDate; saved: string }) {
+  const [draft, setDraft] = useState(saved);
+  const goals = useStore((s) => s.data.goals);
+  const suggestions = useSuggestions(day).filter((s) => s.text.toLowerCase() !== saved.toLowerCase());
+  return (
+    <>
+      <Input
+        aria-label="Today's highlight"
+        placeholder="What was worth remembering today?"
+        maxLength={HIGHLIGHT_MAX}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => setHighlight(day, draft)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setDraft(saved);
+            // Blurring saves, so let the reset land first.
+            const el = e.currentTarget;
+            requestAnimationFrame(() => el.blur());
+          }
+        }}
+      />
+      {!draft.trim() && suggestions.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggestions">
+          {suggestions.map((s) => (
+            <button
+              key={s.text}
+              type="button"
+              onClick={() => setHighlight(day, s.text, s.goalId)}
+              className="flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: (s.goalId && goals[s.goalId]?.color) || NO_GOAL_COLOR }} aria-hidden />
+              <span className="truncate">{s.text}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
