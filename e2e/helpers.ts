@@ -4,8 +4,8 @@ import { browser, $, $$ } from "@wdio/globals";
 
 export const DEMO_NOW = "2026-10-21T14:00"; // a Wednesday; the demo seed is built around it
 
-/** Opens the calendar and switches it to day, week or month. */
-async function openCalendar(mode: "Day" | "Week" | "Month"): Promise<void> {
+/** Opens the calendar and switches it to day, week, month or year. */
+async function openCalendar(mode: "Day" | "Week" | "Month" | "Year"): Promise<void> {
   const calendar = $('nav button[aria-label^="Calendar"]');
   await calendar.waitForExist();
   await calendar.click();
@@ -121,10 +121,10 @@ export async function summary(): Promise<string> {
   return (await $('[aria-label="Day summary"]').getText()).replace(/\s+/g, " ");
 }
 
-export async function gotoView(label: "Quests" | "Day" | "Week" | "Month" | "Goals" | "Stats" | "Settings"): Promise<void> {
+export async function gotoView(label: "Quests" | "Day" | "Week" | "Month" | "Year" | "Goals" | "Stats" | "Settings"): Promise<void> {
   // A dialog that is still closing covers the sidebar and swallows the click.
   await $('[role="dialog"]').waitForExist({ reverse: true });
-  if (label === "Day" || label === "Week" || label === "Month") await openCalendar(label);
+  if (label === "Day" || label === "Week" || label === "Month" || label === "Year") await openCalendar(label);
   else await $(`nav button[aria-label^="${label}"]`).click();
   await browser.pause(300);
 }
@@ -145,4 +145,14 @@ export async function waitForLabel(label: string, timeout = 3000): Promise<void>
     timeout,
     timeoutMsg: `No item labelled "${label}". Have:\n${(await itemLabels()).join("\n")}`,
   });
+}
+
+/** A day in the Year view, by the start of its label ("Tuesday 13 October 2026"). */
+export function yearDay(label: string) {
+  return $(`[role="gridcell"][aria-label^="${label}"]`);
+}
+
+/** Text of every toast on screen (Sonner re-renders the stack, so read it in the page). */
+export async function toastTexts(): Promise<string[]> {
+  return browser.execute(() => [...document.querySelectorAll("[data-sonner-toast]")].map((e) => e.textContent ?? ""));
 }
