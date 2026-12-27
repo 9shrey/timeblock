@@ -242,6 +242,11 @@ export function YearView() {
   const [open, setOpen] = useState<{ day: LocalDate; el: HTMLElement } | null>(null);
   const [ring, setRing] = useState<LocalDate | null>(null);
   const [focusDay, setFocusDay] = useState<LocalDate | null>(null);
+  /**
+   * The day keyboard moves put focus on. Browsers don't always show focus that a script moved
+   * (WebKit doesn't after Enter in the entry line), so the grid rings it itself.
+   */
+  const [kbdDay, setKbdDay] = useState<LocalDate | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -251,6 +256,7 @@ export function YearView() {
     setShownYear(year);
     setOpen(null);
     setFocusDay(null);
+    setKbdDay(null);
   }
   const tabbable = focusDay && last && focusDay <= last && focusDay.startsWith(`${year}-`) ? focusDay : last;
 
@@ -270,6 +276,7 @@ export function YearView() {
     if (el) {
       setFocusDay(first);
       el.focus({ preventScroll: true });
+      setKbdDay(first);
     }
   };
 
@@ -280,6 +287,7 @@ export function YearView() {
     if (!next) return;
     e.preventDefault();
     setFocusDay(next);
+    setKbdDay(next);
     find(next)?.focus();
   };
 
@@ -295,7 +303,17 @@ export function YearView() {
           )}
         </div>
         <EntryLine year={year} today={today} highlights={highlights} empty={count === 0} onRing={setRing} onJump={jump} />
-        <div ref={gridRef} role="grid" aria-label={`Highlights of ${year}`} className="mt-1 grid gap-y-2.5" onKeyDown={onKeyDown}>
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-label={`Highlights of ${year}`}
+          className="mt-1 grid gap-y-2.5"
+          onKeyDown={onKeyDown}
+          onPointerDown={() => setKbdDay(null)}
+          onBlur={(e) => {
+            if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setKbdDay(null);
+          }}
+        >
           {MON.map((mon, i) => {
             const m = i + 1;
             const n = daysIn(year, m);
@@ -320,7 +338,7 @@ export function YearView() {
                         today={day === today}
                         future={day > today}
                         weekEnd={dayOfWeek(day) === weekEndDow && d < n}
-                        ring={ring === day}
+                        ring={ring === day || kbdDay === day}
                         open={open?.day === day}
                         tabbable={tabbable === day}
                         onOpen={(dd, el) => {
